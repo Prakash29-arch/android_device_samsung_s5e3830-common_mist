@@ -1,0 +1,12 @@
+cc_binary {
+    name: "main_abox.s5e3830",
+    stem: "main_abox",
+    proprietary: true,
+    srcs: ["main_abox.cpp"],
+    shared_libs: [
+        "libc",
+        "libcutils",
+        "libcutils",
+        "liblog",
+    ],
+}

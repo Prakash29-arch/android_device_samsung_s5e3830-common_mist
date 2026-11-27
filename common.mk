@@ -210,7 +210,7 @@ PRODUCT_PACKAGES += \
     audio.bluetooth.default \
     audio.r_submix.default \
     audio.usb.default \
-    main_abox
+    main_abox.s5e3830
 
 PRODUCT_COPY_FILES += \
     $(COMMON_PATH)/configs/audio/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml
@@ -400,7 +400,4 @@ PRODUCT_SOONG_NAMESPACES += \
     hardware/google/pixel/power-libperfmgr \
     hardware/google/pixel/thermal \
     hardware/samsung \
-    hardware/samsung_slsi-linaro/exynos/abox \
-    hardware/samsung_slsi-linaro/exynos/cpboot_v3 \
-    hardware/samsung_slsi-linaro/exynos/gralloc/gralloc4/service/4.x \
-    hardware/samsung_slsi-linaro/graphics/base/memtrack-exynos
+    hardware/samsung_slsi-linaro/exynos/cpboot_v3
