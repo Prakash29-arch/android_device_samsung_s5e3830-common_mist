@@ -20,11 +20,6 @@
         <fqname>@4.0::IAllocator/default</fqname>
     </hal>
     <hal format="hidl">
-        <name>android.hardware.graphics.composer</name>
-        <transport>hwbinder</transport>
-        <fqname>@2.2::IComposer/default</fqname>
-    </hal>
-    <hal format="hidl">
         <name>android.hardware.graphics.mapper</name>
         <transport arch="32+64">passthrough</transport>
         <fqname>@4.0::IMapper/default</fqname>
@@ -62,10 +57,5 @@
         <name>vendor.samsung.hardware.keymint</name>
         <version>2</version>
         <fqname>ISehKeyMintFactory/default</fqname>
-    </hal>
-    <hal format="hidl">
-        <name>vendor.samsung_slsi.hardware.ExynosHWCServiceTW</name>
-        <transport>hwbinder</transport>
-        <fqname>@1.0::IExynosHWCServiceTW/default</fqname>
     </hal>
 </manifest>

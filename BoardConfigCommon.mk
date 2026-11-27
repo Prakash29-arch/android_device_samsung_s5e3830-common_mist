@@ -58,6 +58,20 @@ TARGET_USERIMAGES_USE_F2FS := true
 
 # Graphics
 TARGET_USES_VULKAN := false
+TARGET_BOARD_KERNEL_HEADERS := hardware/samsung_slsi-linaro/exynos/kernel-5.10-headers/kernel-headers
+$(call soong_config_set,libacryl,target_soc_base,exynos3830)
+$(call soong_config_set,libacryl,default_scaler,mscl_3830)
+$(call soong_config_set,arm_gralloc,gralloc_version,four)
+$(call soong_config_set_bool,arm_gralloc,mali_gpu_support_afbc_basic,true)
+$(call soong_config_set_bool,arm_gralloc,dpu_no_afbc,true)
+$(call soong_config_set_bool,arm_gralloc,gralloc_ion_sync_on_lock,true)
+$(call soong_config_set_bool,arm_gralloc,uses_align_restriction,true)
+$(call soong_config_set,exynos_hwc,target_soc_base,exynos3830)
+$(call soong_config_set_bool,exynos_hwc,USES_ARCH_ARM64,true)
+$(call soong_config_set_bool,exynos_hwc,GRALLOC_VERSION1,true)
+$(call soong_config_set_bool,exynos_hwc,GRALLOC_VERSION3,true)
+$(call soong_config_set,exynos_hwc,libhdr_header_version,exynos9630)
+$(call soong_config_set,exynos_hwc,MINIMUM_DISPLAY_BRIGHTNESS,1)
 
 # Display
 TARGET_SCREEN_DENSITY := 450

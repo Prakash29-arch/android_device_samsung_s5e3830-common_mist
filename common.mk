@@ -222,8 +222,10 @@ PRODUCT_PACKAGES += \
 
 # Display
 PRODUCT_PACKAGES += \
+    android.hardware.composer.hwc3-service.slsi \
     android.hardware.graphics.allocator@4.0-service \
-    android.hardware.graphics.composer@2.2-service
+    android.hardware.graphics.allocator@4.0-impl \
+    android.hardware.graphics.mapper@4.0-impl
 
 # Fingerprint
 PRODUCT_COPY_FILES += \
@@ -401,4 +403,7 @@ PRODUCT_SOONG_NAMESPACES += \
     hardware/google/pixel/power-libperfmgr \
     hardware/google/pixel/thermal \
     hardware/samsung \
-    hardware/samsung_slsi-linaro/exynos/cpboot_v3
+    hardware/samsung_slsi-linaro/exynos \
+    hardware/samsung_slsi-linaro/exynos/cpboot_v3 \
+    hardware/samsung_slsi-linaro/exynos/gralloc/gralloc4 \
+    hardware/samsung_slsi-linaro/graphics

@@ -58,7 +58,7 @@ service watchdogd /system/bin/watchdogd 10 30
     priority -10
     seclabel u:r:watchdogd:s0
 
-service vendor.hwcomposer-2-2 /vendor/bin/hw/android.hardware.graphics.composer@2.2-service
+service vendor.hwcomposer-3 /vendor/bin/hw/android.hardware.composer.hwc3-service.slsi
     override
     class hal animation
     user system
