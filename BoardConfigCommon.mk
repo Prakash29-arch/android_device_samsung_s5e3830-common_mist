@@ -66,6 +66,8 @@ $(call soong_config_set_bool,arm_gralloc,mali_gpu_support_afbc_basic,true)
 $(call soong_config_set_bool,arm_gralloc,dpu_no_afbc,true)
 $(call soong_config_set_bool,arm_gralloc,gralloc_ion_sync_on_lock,true)
 $(call soong_config_set_bool,arm_gralloc,uses_align_restriction,true)
+# mfc and dpp expect the t layout for single fd nv12: 64 byte stride, cbcr right after y
+$(call soong_config_set_bool,arm_gralloc,gralloc_product_vendor_version,true)
 $(call soong_config_set,exynos_hwc,target_soc_base,exynos3830)
 $(call soong_config_set_bool,exynos_hwc,USES_ARCH_ARM64,true)
 $(call soong_config_set_bool,exynos_hwc,GRALLOC_VERSION1,true)
