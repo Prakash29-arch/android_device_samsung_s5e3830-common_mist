@@ -41,6 +41,10 @@
   <project name="android_hardware_samsung_slsi_scsc_wifibt_wifi_hal" path="hardware/samsung_slsi/scsc_wifibt/wifi_hal" remote="lineage-s5e3830" />
   <project name="android_hardware_samsung_slsi_scsc_wifibt_wpa_supplicant_lib" path="hardware/samsung_slsi/scsc_wifibt/wpa_supplicant_lib" remote="lineage-s5e3830" />
 
+  <!-- Camera, aperture with the samsung modes -->
+  <remove-project name="LineageOS/android_packages_apps_Aperture" />
+  <project name="android_packages_apps_Aperture" path="packages/apps/Aperture" remote="langsdorff" revision="lineage-24.0" />
+
   <!-- GApps -->
   <project name="vendor_gapps" path="vendor/gapps" remote="gitlab-mindthegapps" revision="cinnamonbun" clone-depth="1" />
 
