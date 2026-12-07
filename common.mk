@@ -257,7 +257,7 @@ $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,fal
 
 # Codec2
 PRODUCT_PACKAGES += \
-    android.software.media.c2-service.samsung
+    android.hardware.media.c2-service.exynos
 
 # Light
 PRODUCT_PACKAGES += \
