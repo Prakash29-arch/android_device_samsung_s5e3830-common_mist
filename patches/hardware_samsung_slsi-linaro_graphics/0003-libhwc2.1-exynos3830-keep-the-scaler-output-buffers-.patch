@@ -1,0 +1,85 @@
+From a9a040331473714abb9909f6015c3159ea5c087c Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 16:51:00 +0300
+Subject: [PATCH 3/3] libhwc2.1: exynos3830: keep the scaler output buffers when
+ idle
+
+the msc output buffers are freed as soon as the scaler goes idle, so
+every app transition allocates three full screen buffers again inside
+validate. each one blocks surfaceflinger for 3-7 ms and drops frames.
+
+keep the rgb buffers on the primary scaler. yuv and drm buffers are
+still freed, and an rgb buffer is reallocated for a yuv destination as
+the plane count doesn't match.
+---
+ .../platform/exynos3830/resources/ExynosMPPModule.cpp |  3 +++
+ base/libhwc2.1/resources/ExynosMPP.cpp                | 11 +++++++++--
+ base/libhwc2.1/resources/ExynosMPP.h                  |  2 ++
+ 3 files changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/base/libhwc2.1/platform/exynos3830/resources/ExynosMPPModule.cpp b/base/libhwc2.1/platform/exynos3830/resources/ExynosMPPModule.cpp
+index befd80d..5ed69f2 100644
+--- a/base/libhwc2.1/platform/exynos3830/resources/ExynosMPPModule.cpp
++++ b/base/libhwc2.1/platform/exynos3830/resources/ExynosMPPModule.cpp
+@@ -25,6 +25,9 @@ ExynosMPPModule::ExynosMPPModule(uint32_t physicalType, uint32_t logicalType, co
+ {
+     if (mPhysicalType == MPP_MSC && mMaxSrcLayerNum > 1)
+         mNeedSolidColorLayer = false;
++
++    if (mLogicalType == MPP_LOGICAL_MSC)
++        mKeepRgbOutBufFlag = true;
+ }
+ 
+ ExynosMPPModule::~ExynosMPPModule()
+diff --git a/base/libhwc2.1/resources/ExynosMPP.cpp b/base/libhwc2.1/resources/ExynosMPP.cpp
+index 1f5f0eb..8c895e2 100644
+--- a/base/libhwc2.1/resources/ExynosMPP.cpp
++++ b/base/libhwc2.1/resources/ExynosMPP.cpp
+@@ -113,6 +113,7 @@ ExynosMPP::ExynosMPP(uint32_t physicalType, uint32_t logicalType, const char *na
+       mUsedCapacity(0),
+       mAllocOutBufFlag(true),
+       mFreeOutBufFlag(true),
++      mKeepRgbOutBufFlag(false),
+       mHWBusyFlag(false),
+       mWasUsedPrevFrame(false),
+       mCurrentDstBuf(0),
+@@ -1123,7 +1124,8 @@ bool ExynosMPP::needDstBufRealloc(struct exynos_image &dst, uint32_t index) {
+                    (formatToBpp(gmeta.format) < dst.exynosFormat.bpp()) ||
+                    ((gmeta.stride * gmeta.vstride) < (int)(getAlignedDstFullWidth(dst) * dst.fullHeight)) ||
+                    ((!isFormatSBWC(gmeta.format)) && dst.exynosFormat.isSBWC()) ||
+-                   (mDstImgs[index].bufferType != getBufferType(dst.usageFlags));
++                   (mDstImgs[index].bufferType != getBufferType(dst.usageFlags)) ||
++                   (mKeepRgbOutBufFlag && isFormatRgb(gmeta.format) && !dst.exynosFormat.isRgb());
+ 
+     MPP_LOGD(eDebugMPP | eDebugBuf, "realloc: %d--------", realloc);
+     return realloc;
+@@ -1946,7 +1948,12 @@ int32_t ExynosMPP::requestHWStateChange(uint32_t state) {
+                 freeDstBuf.acrylicAcquireFenceFd = -1;
+                 freeDstBuf.acrylicReleaseFenceFd = -1;
+ 
+-                if (mFreeOutBufFlag == true) {
++                bool keepBuf = mKeepRgbOutBufFlag && mAllocOutBufFlag &&
++                               freeDstBuf.bufferHandle != NULL &&
++                               freeDstBuf.bufferType == MPP_BUFFER_NORMAL &&
++                               isFormatRgb(ExynosGraphicBufferMeta::get_format(freeDstBuf.bufferHandle));
++
++                if (mFreeOutBufFlag == true && !keepBuf) {
+                     MPP_LOGD(eDebugMPP | eDebugBuf, "free outbuf[%d] %p",
+                              i, freeDstBuf.bufferHandle);
+                     if (freeDstBuf.bufferHandle != NULL && mAllocOutBufFlag) {
+diff --git a/base/libhwc2.1/resources/ExynosMPP.h b/base/libhwc2.1/resources/ExynosMPP.h
+index 3049707..a14f2f9 100644
+--- a/base/libhwc2.1/resources/ExynosMPP.h
++++ b/base/libhwc2.1/resources/ExynosMPP.h
+@@ -545,6 +545,8 @@ class ExynosMPP {
+ 
+     bool mAllocOutBufFlag;
+     bool mFreeOutBufFlag;
++    /* Keep the RGB output buffers while the MPP is idle */
++    bool mKeepRgbOutBufFlag;
+     bool mHWBusyFlag;
+     /* For reuse previous frame */
+     ExynosMPPFrameInfo mPrevFrameInfo;
+-- 
+2.56.0
+
