@@ -31,12 +31,12 @@
 
     <!-- Default list of files pinned by the Pinner Service -->
     <string-array translatable="false" name="config_defaultPinnerServiceFiles">
-        <item>"/system/framework/framework.jar"</item>
-        <item>"/system/framework/services.jar"</item>
         <item>"/apex/com.android.art/javalib/core-oj.jar"</item>
         <item>"/apex/com.android.art/javalib/core-libart.jar"</item>
-        <item>"/system_ext/priv-app/SystemUI/SystemUI.apk"</item>
         <item>"/system/bin/surfaceflinger"</item>
+        <item>"/system/lib64/libhwui.so"</item>
+        <item>"/system/lib64/libgui.so"</item>
+        <item>"/system/lib64/libinputflinger.so"</item>
     </string-array>
 
     <bool name="config_enableAutoPowerModes">true</bool>
@@ -47,4 +47,5 @@
 
     <!-- HWC can't place a scaled wallpaper layer and falls back to GPU composition -->
     <item name="config_wallpaperMaxScale" format="float" type="dimen">1</item>
+    <bool name="config_enableAppLaunchBlur">false</bool>
 </resources>
