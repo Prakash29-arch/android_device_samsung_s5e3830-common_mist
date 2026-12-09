@@ -75,6 +75,15 @@ $(call soong_config_set_bool,exynos_hwc,GRALLOC_VERSION3,true)
 $(call soong_config_set,exynos_hwc,libhdr_header_version,exynos9630)
 $(call soong_config_set,exynos_hwc,MINIMUM_DISPLAY_BRIGHTNESS,1)
 
+# Codec2
+$(call soong_config_set,openmax,CHROMA_VALIGN,1)
+$(call soong_config_set_bool,openmax,DEC_USE_VIDEO_DECODER_USAGE,true)
+$(call soong_config_set_bool,openmax,MAINLINE_FEATURE_IN_SINCE_4_19,true)
+$(call soong_config_set_bool,openmax,UNSUPPORT_10BIT,true)
+$(call soong_config_set_bool,openmax,USE_CSC_FILTER,true)
+$(call soong_config_set_bool,openmax,USE_SINGLE_PLANE_IN_DRM,true)
+$(call soong_config_set_bool,openmax,USE_SMALL_SECURE_MEMORY,true)
+
 # Display
 TARGET_SCREEN_DENSITY := 450
 

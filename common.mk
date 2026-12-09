@@ -257,7 +257,18 @@ $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,fal
 
 # Codec2
 PRODUCT_PACKAGES += \
-    android.hardware.media.c2-service.exynos
+    android.hardware.media.c2-service.exynos \
+    libc2filterplugin \
+    libExynosC2H263Dec \
+    libExynosC2H263Enc \
+    libExynosC2H264Dec \
+    libExynosC2H264Enc \
+    libExynosC2HevcDec \
+    libExynosC2HevcEnc \
+    libExynosC2Mpeg4Dec \
+    libExynosC2Mpeg4Enc \
+    libExynosC2Vp8Dec \
+    libExynosC2Vp8Enc
 
 # Light
 PRODUCT_PACKAGES += \
@@ -403,6 +414,7 @@ PRODUCT_SOONG_NAMESPACES += \
     hardware/google/pixel/power-libperfmgr \
     hardware/google/pixel/thermal \
     hardware/samsung \
+    hardware/samsung_slsi-linaro/codec2 \
     hardware/samsung_slsi-linaro/exynos \
     hardware/samsung_slsi-linaro/exynos/cpboot_v3 \
     hardware/samsung_slsi-linaro/exynos/gralloc/gralloc4 \
