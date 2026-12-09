@@ -328,6 +328,7 @@ PRODUCT_PACKAGES += \
     ApertureOverlay \
     CarrierSettingsS5e3830Overlay \
     FrameworkResOverlay \
+    LauncherOverlay \
     LineageSDKOverlay \
     SettingsOverlay \
     SystemUIOverlay \
