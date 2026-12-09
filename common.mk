@@ -40,7 +40,7 @@ PRODUCT_PRODUCT_PROPERTIES += \
     sys.brightness.disable_gamma_conversion=true
 
 PRODUCT_COPY_FILES += \
-    $(COMMON_PATH)/configs/display/display_port_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_port_0.xml
+    $(COMMON_PATH)/configs/display/display_port_129.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_port_129.xml
 
 # Audio - Effects - Dolby
 PRODUCT_PACKAGES += \
