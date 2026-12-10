@@ -43,6 +43,8 @@ TARGET_SCREEN_WIDTH := 1080
 PRODUCT_PRODUCT_PROPERTIES += \
     sys.brightness.disable_gamma_conversion=true
 
+$(call inherit-product-if-exists, vendor/langsdorff/patches/blur.mk)
+
 PRODUCT_COPY_FILES += \
     $(COMMON_PATH)/configs/display/display_port_129.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_port_129.xml
 
