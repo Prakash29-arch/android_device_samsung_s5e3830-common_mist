@@ -94,7 +94,9 @@ DONT_DEXPREOPT_PREBUILTS := false
 
 # Kernel
 BOARD_KERNEL_IMAGE_NAME := Image
+ifneq ($(TARGET_KERNEL_USES_AOSP_CLANG),true)
 TARGET_KERNEL_CLANG_PATH := $(abspath prebuilts/clang/kernel/linux-x86/clang-r450784d)
+endif
 
 # Partitions
 BOARD_USES_METADATA_PARTITION := true
