@@ -76,8 +76,9 @@ void vendor_load_properties() {
         property_override("ro.camera.notify_nfc", "0");
     }
 
-    // The A13 port keeps the A14 identity
-    if (GetProperty("ro.boot.bootloader", "").rfind("A135", 0) == 0) {
+    // The A13 and A12s ports keep the A14 identity
+    string bootloader = GetProperty("ro.boot.bootloader", "");
+    if (bootloader.rfind("A135", 0) == 0 || bootloader.rfind("A127", 0) == 0) {
         set_ro_build_prop("model", "SM-A145F");
         set_ro_build_prop("device", "a14");
         set_ro_build_prop("name", "a14nsxx");
