@@ -48,4 +48,5 @@
     <!-- HWC can't place a scaled wallpaper layer and falls back to GPU composition -->
     <item name="config_wallpaperMaxScale" format="float" type="dimen">1</item>
     <bool name="config_enableAppLaunchBlur">false</bool>
+    <integer name="config_customizedMaxCachedProcesses">32</integer>
 </resources>
