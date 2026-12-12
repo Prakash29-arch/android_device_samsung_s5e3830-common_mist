@@ -1,6 +1,6 @@
-From c801e9a883191bc28377e849f85a0a94fd2fc489 Mon Sep 17 00:00:00 2001
+From 249316664d3c73f649c488f349a55ef5a8203ac3 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
-Date: Fri, 11 Dec 2026 19:44:35 +0000
+Date: Fri, 11 Dec 2026 19:44:27 +0000
 Subject: [PATCH 3/5] base: port the crdroid pocket lock
 
 the previous pocket protection guessed the pocket state on its own after
@@ -12,6 +12,9 @@ the keyguard, a long power press hides it. its secure overlay type is
 made untouchable by DisplayPolicy, so the lock uses a system error
 window instead to really swallow touches. pocket_judge in system
 settings enables it.
+
+prebuilt google apps bake in private framework ids, so what it adds to
+framework-res is prefixed zz_ to sort last and leave those in place.
 ---
  .../android/app/SystemServiceRegistry.java    |  14 +
  core/java/android/content/Context.java        |  10 +
@@ -20,8 +23,8 @@ settings enables it.
  core/java/android/pocket/PocketConstants.java |  19 +
  core/java/android/pocket/PocketManager.java   | 238 +++++
  core/java/android/provider/Settings.java      |   8 +
- .../res/drawable/pocket_mode_illustration.xml |  19 +
- core/res/res/layout/pocket_lock_view.xml      |  82 ++
+ .../drawable/zz_pocket_mode_illustration.xml  |  19 +
+ core/res/res/layout/zz_pocket_lock_view.xml   |  82 ++
  core/res/res/values-ar-rSA/pocket_strings.xml |  13 +
  core/res/res/values-az-rAZ/pocket_strings.xml |  13 +
  core/res/res/values-be-rBY/pocket_strings.xml |  13 +
@@ -70,8 +73,8 @@ settings enables it.
  create mode 100644 core/java/android/pocket/IPocketService.aidl
  create mode 100644 core/java/android/pocket/PocketConstants.java
  create mode 100644 core/java/android/pocket/PocketManager.java
- create mode 100644 core/res/res/drawable/pocket_mode_illustration.xml
- create mode 100644 core/res/res/layout/pocket_lock_view.xml
+ create mode 100644 core/res/res/drawable/zz_pocket_mode_illustration.xml
+ create mode 100644 core/res/res/layout/zz_pocket_lock_view.xml
  create mode 100644 core/res/res/values-ar-rSA/pocket_strings.xml
  create mode 100644 core/res/res/values-az-rAZ/pocket_strings.xml
  create mode 100644 core/res/res/values-be-rBY/pocket_strings.xml
@@ -114,7 +117,7 @@ settings enables it.
  create mode 100644 services/core/java/com/android/server/policy/pocket/PocketLock.java
 
 diff --git a/core/java/android/app/SystemServiceRegistry.java b/core/java/android/app/SystemServiceRegistry.java
-index cc0e7b5cb7fa..07650a9a7ee2 100644
+index cc0e7b5cb7fa..e6b27bfe9af7 100644
 --- a/core/java/android/app/SystemServiceRegistry.java
 +++ b/core/java/android/app/SystemServiceRegistry.java
 @@ -253,6 +253,8 @@ import android.permission.LegacyPermissionManager;
@@ -134,7 +137,7 @@ index cc0e7b5cb7fa..07650a9a7ee2 100644
 +                new CachedServiceFetcher<PocketManager>() {
 +                    @Override
 +                    public PocketManager createService(ContextImpl ctx) {
-+                        if (!ctx.getResources().getBoolean(R.bool.config_pocketModeSupported)) {
++                        if (!ctx.getResources().getBoolean(R.bool.zz_config_pocketModeSupported)) {
 +                            return null;
 +                        }
 +                        IBinder binder = ServiceManager.getService(Context.POCKET_SERVICE);
@@ -535,11 +538,11 @@ index 6c064757f282..98fd3a09b7ec 100644
          /**
           * The screen backlight brightness between 1 (minimum) and 255 (maximum).
           *
-diff --git a/core/res/res/drawable/pocket_mode_illustration.xml b/core/res/res/drawable/pocket_mode_illustration.xml
+diff --git a/core/res/res/drawable/zz_pocket_mode_illustration.xml b/core/res/res/drawable/zz_pocket_mode_illustration.xml
 new file mode 100644
 index 000000000000..3b55a10cbaf6
 --- /dev/null
-+++ b/core/res/res/drawable/pocket_mode_illustration.xml
++++ b/core/res/res/drawable/zz_pocket_mode_illustration.xml
 @@ -0,0 +1,19 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!--
@@ -560,11 +563,11 @@ index 000000000000..3b55a10cbaf6
 +        android:fillColor="#92D5EC"
 +        android:pathData="M0 163c0-52.5 42.5-95 95-95h760c52.5 0 95 42.5 95 95v258H0V163z" />
 +</vector>
-diff --git a/core/res/res/layout/pocket_lock_view.xml b/core/res/res/layout/pocket_lock_view.xml
+diff --git a/core/res/res/layout/zz_pocket_lock_view.xml b/core/res/res/layout/zz_pocket_lock_view.xml
 new file mode 100644
-index 000000000000..41a3b915954d
+index 000000000000..4bf0c7f70501
 --- /dev/null
-+++ b/core/res/res/layout/pocket_lock_view.xml
++++ b/core/res/res/layout/zz_pocket_lock_view.xml
 @@ -0,0 +1,82 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!--
@@ -573,84 +576,84 @@ index 000000000000..41a3b915954d
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-+    android:id="@+id/pocket_mode_container"
++    android:id="@+id/zz_pocket_mode_container"
 +    android:layout_width="match_parent"
 +    android:layout_height="match_parent"
 +    android:visibility="gone">
 +
 +    <View
-+        android:id="@+id/background_overlay"
++        android:id="@+id/zz_background_overlay"
 +        android:layout_width="match_parent"
 +        android:layout_height="match_parent"
 +        android:background="@android:color/black" />
 +
 +    <LinearLayout
-+        android:id="@+id/pocket_mode_content"
++        android:id="@+id/zz_pocket_mode_content"
 +        android:layout_width="match_parent"
 +        android:layout_height="match_parent"
 +        android:gravity="center"
 +        android:orientation="vertical">
 +
 +        <TextView
-+            android:id="@+id/pocket_mode_title"
-+            style="@style/PocketModeTitle"
++            android:id="@+id/zz_pocket_mode_title"
++            style="@style/zz_PocketModeTitle"
 +            android:layout_width="match_parent"
 +            android:layout_height="wrap_content"
-+            android:layout_marginHorizontal="@dimen/pocket_mode_title_margin_horizontal"
++            android:layout_marginHorizontal="@dimen/zz_pocket_mode_title_margin_horizontal"
 +            android:gravity="center_horizontal"
-+            android:text="@string/pocket_mode_title" />
++            android:text="@string/zz_pocket_mode_title" />
 +
 +        <ImageView
-+            android:id="@+id/pocket_mode_illustration"
-+            android:layout_width="@dimen/pocket_mode_illustration_width"
-+            android:layout_height="@dimen/pocket_mode_illustration_height"
-+            android:layout_marginTop="@dimen/pocket_mode_illustration_margin_top"
-+            android:contentDescription="@string/pocket_mode_illustration_description"
-+            android:src="@drawable/pocket_mode_illustration" />
++            android:id="@+id/zz_pocket_mode_illustration"
++            android:layout_width="@dimen/zz_pocket_mode_illustration_width"
++            android:layout_height="@dimen/zz_pocket_mode_illustration_height"
++            android:layout_marginTop="@dimen/zz_pocket_mode_illustration_margin_top"
++            android:contentDescription="@string/zz_pocket_mode_illustration_description"
++            android:src="@drawable/zz_pocket_mode_illustration" />
 +
 +        <LinearLayout
-+            android:id="@+id/pocket_mode_instructions_container"
++            android:id="@+id/zz_pocket_mode_instructions_container"
 +            android:layout_width="match_parent"
 +            android:layout_height="wrap_content"
-+            android:layout_marginHorizontal="@dimen/pocket_mode_instructions_container_margin_horizontal"
-+            android:layout_marginTop="@dimen/pocket_mode_instructions_container_margin_top"
++            android:layout_marginHorizontal="@dimen/zz_pocket_mode_instructions_container_margin_horizontal"
++            android:layout_marginTop="@dimen/zz_pocket_mode_instructions_container_margin_top"
 +            android:orientation="vertical">
 +
 +            <TextView
-+                android:id="@+id/pocket_mode_instructions_title"
-+                style="@style/PocketModeInstructionsTitle"
++                android:id="@+id/zz_pocket_mode_instructions_title"
++                style="@style/zz_PocketModeInstructionsTitle"
 +                android:layout_width="match_parent"
 +                android:layout_height="wrap_content"
-+                android:text="@string/pocket_mode_instructions_header" />
++                android:text="@string/zz_pocket_mode_instructions_header" />
 +
 +            <LinearLayout
-+                android:id="@+id/pocket_mode_instructions_steps"
++                android:id="@+id/zz_pocket_mode_instructions_steps"
 +                android:layout_width="match_parent"
 +                android:layout_height="wrap_content"
-+                android:layout_marginTop="@dimen/pocket_mode_instructions_steps_margin_top"
++                android:layout_marginTop="@dimen/zz_pocket_mode_instructions_steps_margin_top"
 +                android:orientation="vertical">
 +
 +                <TextView
-+                    android:id="@+id/pocket_mode_instruction_step1"
-+                    style="@style/PocketModeInstructionStep"
++                    android:id="@+id/zz_pocket_mode_instruction_step1"
++                    style="@style/zz_PocketModeInstructionStep"
 +                    android:layout_width="match_parent"
 +                    android:layout_height="wrap_content"
-+                    android:text="@string/pocket_mode_instruction_step1" />
++                    android:text="@string/zz_pocket_mode_instruction_step1" />
 +
 +                <TextView
-+                    android:id="@+id/pocket_mode_instruction_step2"
-+                    style="@style/PocketModeInstructionStep"
++                    android:id="@+id/zz_pocket_mode_instruction_step2"
++                    style="@style/zz_PocketModeInstructionStep"
 +                    android:layout_width="match_parent"
 +                    android:layout_height="wrap_content"
-+                    android:layout_marginTop="@dimen/pocket_mode_instructions_step_margin_top"
-+                    android:text="@string/pocket_mode_instruction_step2" />
++                    android:layout_marginTop="@dimen/zz_pocket_mode_instructions_step_margin_top"
++                    android:text="@string/zz_pocket_mode_instruction_step2" />
 +            </LinearLayout>
 +        </LinearLayout>
 +    </LinearLayout>
 +</RelativeLayout>
 diff --git a/core/res/res/values-ar-rSA/pocket_strings.xml b/core/res/res/values-ar-rSA/pocket_strings.xml
 new file mode 100644
-index 000000000000..8298ceec0952
+index 000000000000..4ae87356a752
 --- /dev/null
 +++ b/core/res/res/values-ar-rSA/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -661,15 +664,15 @@ index 000000000000..8298ceec0952
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">وضع الجيب نشط</string>
-+    <string name="pocket_mode_illustration_description">رسم توضيحي للهاتف في الجيب</string>
-+    <string name="pocket_mode_instructions_header">لاستخدام هاتفك:</string>
-+    <string name="pocket_mode_instruction_step1">1. تأكد من أن المنطقة الزرقاء (جهاز استشعار القرب) الموضحة أعلاه خالية من التراب أو الغبار.</string>
-+    <string name="pocket_mode_instruction_step2">2. اضغط مع الاستمرار على زر الطاقة للخروج من وضع الجيب.</string>
++    <string name="zz_pocket_mode_title">وضع الجيب نشط</string>
++    <string name="zz_pocket_mode_illustration_description">رسم توضيحي للهاتف في الجيب</string>
++    <string name="zz_pocket_mode_instructions_header">لاستخدام هاتفك:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. تأكد من أن المنطقة الزرقاء (جهاز استشعار القرب) الموضحة أعلاه خالية من التراب أو الغبار.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. اضغط مع الاستمرار على زر الطاقة للخروج من وضع الجيب.</string>
 +</resources>
 diff --git a/core/res/res/values-az-rAZ/pocket_strings.xml b/core/res/res/values-az-rAZ/pocket_strings.xml
 new file mode 100644
-index 000000000000..f93d797faaa4
+index 000000000000..41f93c3ba37c
 --- /dev/null
 +++ b/core/res/res/values-az-rAZ/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -680,15 +683,15 @@ index 000000000000..f93d797faaa4
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Pocket mode is active</string>
-+    <string name="pocket_mode_illustration_description">Illustration of phone in pocket</string>
-+    <string name="pocket_mode_instructions_header">Telefonunu istifadə et:</string>
-+    <string name="pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
-+    <string name="pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">Telefonunu istifadə et:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
 +</resources>
 diff --git a/core/res/res/values-be-rBY/pocket_strings.xml b/core/res/res/values-be-rBY/pocket_strings.xml
 new file mode 100644
-index 000000000000..adbf77a5ab23
+index 000000000000..aeb8b7b631da
 --- /dev/null
 +++ b/core/res/res/values-be-rBY/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -699,15 +702,15 @@ index 000000000000..adbf77a5ab23
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Рэжым \"У кішэні\" уключаны</string>
-+    <string name="pocket_mode_illustration_description">Ілюстрацыя тэлефона ў кішэні</string>
-+    <string name="pocket_mode_instructions_header">Для выкарыстання тэлефона:</string>
-+    <string name="pocket_mode_instruction_step1">1. Пераканайцеся, што сіняя вобласць (датчык набліжэння), паказаная вышэй, не мае перашкод і не мае бруду або пылу.</string>
-+    <string name="pocket_mode_instruction_step2">2. Каб выйсці з кішэннага рэжыму, націсніце і ўтрымлівайце кнопку сілкавання.</string>
++    <string name="zz_pocket_mode_title">Рэжым \"У кішэні\" уключаны</string>
++    <string name="zz_pocket_mode_illustration_description">Ілюстрацыя тэлефона ў кішэні</string>
++    <string name="zz_pocket_mode_instructions_header">Для выкарыстання тэлефона:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Пераканайцеся, што сіняя вобласць (датчык набліжэння), паказаная вышэй, не мае перашкод і не мае бруду або пылу.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Каб выйсці з кішэннага рэжыму, націсніце і ўтрымлівайце кнопку сілкавання.</string>
 +</resources>
 diff --git a/core/res/res/values-bg-rBG/pocket_strings.xml b/core/res/res/values-bg-rBG/pocket_strings.xml
 new file mode 100644
-index 000000000000..a30f5c5f027d
+index 000000000000..14cd0157e228
 --- /dev/null
 +++ b/core/res/res/values-bg-rBG/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -718,15 +721,15 @@ index 000000000000..a30f5c5f027d
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Джобен режим е активен</string>
-+    <string name="pocket_mode_illustration_description">Илюстрация на телефон в джоб</string>
-+    <string name="pocket_mode_instructions_header">За да използвате телефона:</string>
-+    <string name="pocket_mode_instruction_step1">1. Осигури синята зона (сензор за близост) показан горе не е блокиран и не е в близост до кал и прах.</string>
-+    <string name="pocket_mode_instruction_step2">2. Натисни и задържи копчето за захранване да излезеш от джобния режим.</string>
++    <string name="zz_pocket_mode_title">Джобен режим е активен</string>
++    <string name="zz_pocket_mode_illustration_description">Илюстрация на телефон в джоб</string>
++    <string name="zz_pocket_mode_instructions_header">За да използвате телефона:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Осигури синята зона (сензор за близост) показан горе не е блокиран и не е в близост до кал и прах.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Натисни и задържи копчето за захранване да излезеш от джобния режим.</string>
 +</resources>
 diff --git a/core/res/res/values-ca-rES/pocket_strings.xml b/core/res/res/values-ca-rES/pocket_strings.xml
 new file mode 100644
-index 000000000000..d61e3eda0364
+index 000000000000..f3c86eefe656
 --- /dev/null
 +++ b/core/res/res/values-ca-rES/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -737,15 +740,15 @@ index 000000000000..d61e3eda0364
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Pocket mode is active</string>
-+    <string name="pocket_mode_illustration_description">Illustration of phone in pocket</string>
-+    <string name="pocket_mode_instructions_header">Per a utilitzar el vostre telèfon:</string>
-+    <string name="pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
-+    <string name="pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">Per a utilitzar el vostre telèfon:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
 +</resources>
 diff --git a/core/res/res/values-cs-rCZ/pocket_strings.xml b/core/res/res/values-cs-rCZ/pocket_strings.xml
 new file mode 100644
-index 000000000000..df54c9b85892
+index 000000000000..f6c00bd48f08
 --- /dev/null
 +++ b/core/res/res/values-cs-rCZ/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -756,15 +759,15 @@ index 000000000000..df54c9b85892
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Režim v kapse je aktivní</string>
-+    <string name="pocket_mode_illustration_description">Ilustrace telefonu v kapse</string>
-+    <string name="pocket_mode_instructions_header">Pro použití telefonu:</string>
-+    <string name="pocket_mode_instruction_step1">1. Ujistěte se, že modrá plocha (senzor přiblížení) zobrazená výše je nepřekrytá a prostá nečistot nebo prachu.</string>
-+    <string name="pocket_mode_instruction_step2">2. Chcete-li ukončit režim v kapse, stiskněte a podržte tlačítko napájení.</string>
++    <string name="zz_pocket_mode_title">Režim v kapse je aktivní</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustrace telefonu v kapse</string>
++    <string name="zz_pocket_mode_instructions_header">Pro použití telefonu:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ujistěte se, že modrá plocha (senzor přiblížení) zobrazená výše je nepřekrytá a prostá nečistot nebo prachu.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Chcete-li ukončit režim v kapse, stiskněte a podržte tlačítko napájení.</string>
 +</resources>
 diff --git a/core/res/res/values-de-rDE/pocket_strings.xml b/core/res/res/values-de-rDE/pocket_strings.xml
 new file mode 100644
-index 000000000000..a8a6c396cb79
+index 000000000000..6f858d9ce4ab
 --- /dev/null
 +++ b/core/res/res/values-de-rDE/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -775,15 +778,15 @@ index 000000000000..a8a6c396cb79
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Taschenmodus aktiv</string>
-+    <string name="pocket_mode_illustration_description">Abbildung des Telefons in der Tasche</string>
-+    <string name="pocket_mode_instructions_header">Um das Gerät zu verwenden:</string>
-+    <string name="pocket_mode_instruction_step1">1. Dafür sorgen, dass der blau dargestellte Bereich (Näherungssensor) frei von Schmutz und Staub ist.</string>
-+    <string name="pocket_mode_instruction_step2">2. Ein-/Austaste gedrückt halten zum Beenden des Taschenmodus.</string>
++    <string name="zz_pocket_mode_title">Taschenmodus aktiv</string>
++    <string name="zz_pocket_mode_illustration_description">Abbildung des Telefons in der Tasche</string>
++    <string name="zz_pocket_mode_instructions_header">Um das Gerät zu verwenden:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Dafür sorgen, dass der blau dargestellte Bereich (Näherungssensor) frei von Schmutz und Staub ist.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Ein-/Austaste gedrückt halten zum Beenden des Taschenmodus.</string>
 +</resources>
 diff --git a/core/res/res/values-el-rGR/pocket_strings.xml b/core/res/res/values-el-rGR/pocket_strings.xml
 new file mode 100644
-index 000000000000..e9fb32668166
+index 000000000000..142f856515b7
 --- /dev/null
 +++ b/core/res/res/values-el-rGR/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -794,15 +797,15 @@ index 000000000000..e9fb32668166
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Η λειτουργία τσέπης είναι ενεργή</string>
-+    <string name="pocket_mode_illustration_description">Απεικόνιση του τηλεφώνου στην τσέπη</string>
-+    <string name="pocket_mode_instructions_header">Για να χρησιμοποιήσετε το τηλέφωνό σας:</string>
-+    <string name="pocket_mode_instruction_step1">1. Βεβαιωθείτε ότι η μπλε περιοχή (αισθητήρας εγγύτητας) που παρουσιάζεται παραπάνω είναι ανεμπόδιστη και απαλλαγμένη από βρωμιά ή σκόνη.</string>
-+    <string name="pocket_mode_instruction_step2">2. Πατήστε και κρατήστε πατημένο το κουμπί τροφοδοσίας για να βγείτε από τη λειτουργία τσέπης.</string>
++    <string name="zz_pocket_mode_title">Η λειτουργία τσέπης είναι ενεργή</string>
++    <string name="zz_pocket_mode_illustration_description">Απεικόνιση του τηλεφώνου στην τσέπη</string>
++    <string name="zz_pocket_mode_instructions_header">Για να χρησιμοποιήσετε το τηλέφωνό σας:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Βεβαιωθείτε ότι η μπλε περιοχή (αισθητήρας εγγύτητας) που παρουσιάζεται παραπάνω είναι ανεμπόδιστη και απαλλαγμένη από βρωμιά ή σκόνη.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Πατήστε και κρατήστε πατημένο το κουμπί τροφοδοσίας για να βγείτε από τη λειτουργία τσέπης.</string>
 +</resources>
 diff --git a/core/res/res/values-es-rES/pocket_strings.xml b/core/res/res/values-es-rES/pocket_strings.xml
 new file mode 100644
-index 000000000000..320843d49918
+index 000000000000..bcee2719ec68
 --- /dev/null
 +++ b/core/res/res/values-es-rES/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -813,15 +816,15 @@ index 000000000000..320843d49918
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Modo juego activado</string>
-+    <string name="pocket_mode_illustration_description">Ilustración del teléfono en el bolsillo</string>
-+    <string name="pocket_mode_instructions_header">Para usar su teléfono:</string>
-+    <string name="pocket_mode_instruction_step1">1. Asegúrate de que el área azul (sensor de proximidad) mostrado abajo no está obstruido y se encuentra libre de polvo o suciedad.</string>
-+    <string name="pocket_mode_instruction_step2">2. Presiona y mantén el botón de encendido para salir del modo bolsillo.</string>
++    <string name="zz_pocket_mode_title">Modo juego activado</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustración del teléfono en el bolsillo</string>
++    <string name="zz_pocket_mode_instructions_header">Para usar su teléfono:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Asegúrate de que el área azul (sensor de proximidad) mostrado abajo no está obstruido y se encuentra libre de polvo o suciedad.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Presiona y mantén el botón de encendido para salir del modo bolsillo.</string>
 +</resources>
 diff --git a/core/res/res/values-et-rEE/pocket_strings.xml b/core/res/res/values-et-rEE/pocket_strings.xml
 new file mode 100644
-index 000000000000..136de047b2ad
+index 000000000000..27eb10385ecd
 --- /dev/null
 +++ b/core/res/res/values-et-rEE/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -832,15 +835,15 @@ index 000000000000..136de047b2ad
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Taskurežiim on sees</string>
-+    <string name="pocket_mode_illustration_description">Taskus oleva telefoni illustratsioon</string>
-+    <string name="pocket_mode_instructions_header">Telefoni kasutamiseks:</string>
-+    <string name="pocket_mode_instruction_step1">1. Kinnitage, et sinine ala (kauguse sensor), mis on näidatud üleval, on takistusteta ja vaba mustusest ja tolmust.</string>
-+    <string name="pocket_mode_instruction_step2">2. Vajuta ja hoia toitenuppu, et väljuda tasku režiimist.</string>
++    <string name="zz_pocket_mode_title">Taskurežiim on sees</string>
++    <string name="zz_pocket_mode_illustration_description">Taskus oleva telefoni illustratsioon</string>
++    <string name="zz_pocket_mode_instructions_header">Telefoni kasutamiseks:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Kinnitage, et sinine ala (kauguse sensor), mis on näidatud üleval, on takistusteta ja vaba mustusest ja tolmust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Vajuta ja hoia toitenuppu, et väljuda tasku režiimist.</string>
 +</resources>
 diff --git a/core/res/res/values-fa-rIR/pocket_strings.xml b/core/res/res/values-fa-rIR/pocket_strings.xml
 new file mode 100644
-index 000000000000..41ddd761e394
+index 000000000000..52985fe09d38
 --- /dev/null
 +++ b/core/res/res/values-fa-rIR/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -851,15 +854,15 @@ index 000000000000..41ddd761e394
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">حالت جیب فعال است</string>
-+    <string name="pocket_mode_illustration_description">تصویر گوشی در جیب</string>
-+    <string name="pocket_mode_instructions_header">برای استفاده از تلفن‌تان:</string>
-+    <string name="pocket_mode_instruction_step1">1. مطمئن شوید که ناحیه آبی (حسگر مجاورت) نشان داده شده در بالا بدون مانع و عاری از خاک یا گرد و غبار است.</string>
-+    <string name="pocket_mode_instruction_step2">2. دکمه پاور را فشار داده و نگه دارید تا از حالت جیبی خارج شوید.</string>
++    <string name="zz_pocket_mode_title">حالت جیب فعال است</string>
++    <string name="zz_pocket_mode_illustration_description">تصویر گوشی در جیب</string>
++    <string name="zz_pocket_mode_instructions_header">برای استفاده از تلفن‌تان:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. مطمئن شوید که ناحیه آبی (حسگر مجاورت) نشان داده شده در بالا بدون مانع و عاری از خاک یا گرد و غبار است.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. دکمه پاور را فشار داده و نگه دارید تا از حالت جیبی خارج شوید.</string>
 +</resources>
 diff --git a/core/res/res/values-fi-rFI/pocket_strings.xml b/core/res/res/values-fi-rFI/pocket_strings.xml
 new file mode 100644
-index 000000000000..d0e9af22c898
+index 000000000000..3ede1e64a01b
 --- /dev/null
 +++ b/core/res/res/values-fi-rFI/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -870,15 +873,15 @@ index 000000000000..d0e9af22c898
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Pocket mode is active</string>
-+    <string name="pocket_mode_illustration_description">Illustration of phone in pocket</string>
-+    <string name="pocket_mode_instructions_header">To use your phone:</string>
-+    <string name="pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
-+    <string name="pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">To use your phone:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
 +</resources>
 diff --git a/core/res/res/values-fr-rFR/pocket_strings.xml b/core/res/res/values-fr-rFR/pocket_strings.xml
 new file mode 100644
-index 000000000000..39fcb0d0c2ad
+index 000000000000..fc24b7aa47e3
 --- /dev/null
 +++ b/core/res/res/values-fr-rFR/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -889,15 +892,15 @@ index 000000000000..39fcb0d0c2ad
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Le mode poche est activé</string>
-+    <string name="pocket_mode_illustration_description">Illustration d\'un téléphone dans une poche</string>
-+    <string name="pocket_mode_instructions_header">Pour utiliser votre téléphone :</string>
-+    <string name="pocket_mode_instruction_step1">1. Assurez-vous que la zone bleue (capteur de proximité) indiquée ci-dessus est dégagée et exempte de saleté ou de poussière.</string>
-+    <string name="pocket_mode_instruction_step2">2. Appuyez et maintenez le bouton d\'alimentation pour sortir du mode poche.</string>
++    <string name="zz_pocket_mode_title">Le mode poche est activé</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration d\'un téléphone dans une poche</string>
++    <string name="zz_pocket_mode_instructions_header">Pour utiliser votre téléphone :</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Assurez-vous que la zone bleue (capteur de proximité) indiquée ci-dessus est dégagée et exempte de saleté ou de poussière.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Appuyez et maintenez le bouton d\'alimentation pour sortir du mode poche.</string>
 +</resources>
 diff --git a/core/res/res/values-hu-rHU/pocket_strings.xml b/core/res/res/values-hu-rHU/pocket_strings.xml
 new file mode 100644
-index 000000000000..4857349beb49
+index 000000000000..218147aeaba6
 --- /dev/null
 +++ b/core/res/res/values-hu-rHU/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -908,15 +911,15 @@ index 000000000000..4857349beb49
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">A Zsebmód aktív</string>
-+    <string name="pocket_mode_illustration_description">A zsebben lévő telefon illusztrációja</string>
-+    <string name="pocket_mode_instructions_header">A telefonja használatához:</string>
-+    <string name="pocket_mode_instruction_step1">1. Győződjön meg arról, hogy a közelségérzékelő kék területe nincs takarásban, ill. szennyeződés- és pormentes.</string>
-+    <string name="pocket_mode_instruction_step2">2. Tartsa lenyomva a bekapcsológombot a Zsebmódból való lkilépéshez.</string>
++    <string name="zz_pocket_mode_title">A Zsebmód aktív</string>
++    <string name="zz_pocket_mode_illustration_description">A zsebben lévő telefon illusztrációja</string>
++    <string name="zz_pocket_mode_instructions_header">A telefonja használatához:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Győződjön meg arról, hogy a közelségérzékelő kék területe nincs takarásban, ill. szennyeződés- és pormentes.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Tartsa lenyomva a bekapcsológombot a Zsebmódból való lkilépéshez.</string>
 +</resources>
 diff --git a/core/res/res/values-in-rID/pocket_strings.xml b/core/res/res/values-in-rID/pocket_strings.xml
 new file mode 100644
-index 000000000000..f6770b04970e
+index 000000000000..f6089df0a438
 --- /dev/null
 +++ b/core/res/res/values-in-rID/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -927,15 +930,15 @@ index 000000000000..f6770b04970e
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Mode saku aktif</string>
-+    <string name="pocket_mode_illustration_description">Ilustrasi telepon di saku</string>
-+    <string name="pocket_mode_instructions_header">Untuk mengaktifkan perangkat Anda:</string>
-+    <string name="pocket_mode_instruction_step1">1. Pastikan area hijau (sensor jarak) yang ditunjukkan di atas tidak terhalang dan bebas dari kotoran atau debu.</string>
-+    <string name="pocket_mode_instruction_step2">2. Tekan dan tahan tombol daya untuk keluar dari mode saku.</string>
++    <string name="zz_pocket_mode_title">Mode saku aktif</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustrasi telepon di saku</string>
++    <string name="zz_pocket_mode_instructions_header">Untuk mengaktifkan perangkat Anda:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Pastikan area hijau (sensor jarak) yang ditunjukkan di atas tidak terhalang dan bebas dari kotoran atau debu.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Tekan dan tahan tombol daya untuk keluar dari mode saku.</string>
 +</resources>
 diff --git a/core/res/res/values-it-rIT/pocket_strings.xml b/core/res/res/values-it-rIT/pocket_strings.xml
 new file mode 100644
-index 000000000000..9d2a3ef31801
+index 000000000000..4766c8b823dd
 --- /dev/null
 +++ b/core/res/res/values-it-rIT/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -946,15 +949,15 @@ index 000000000000..9d2a3ef31801
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">La modalità tasca è attiva</string>
-+    <string name="pocket_mode_illustration_description">Illustrazione del telefono in tasca</string>
-+    <string name="pocket_mode_instructions_header">Per utilizzare il telefono:</string>
-+    <string name="pocket_mode_instruction_step1">1. Assicurarsi che l\'area blu (sensore di prossimità) mostrata sopra sia ostruita e libera da sporcizia o polvere.</string>
-+    <string name="pocket_mode_instruction_step2">2. Premere e tenere premuto il pulsante di accensione per uscire dalla modalità tasca.</string>
++    <string name="zz_pocket_mode_title">La modalità tasca è attiva</string>
++    <string name="zz_pocket_mode_illustration_description">Illustrazione del telefono in tasca</string>
++    <string name="zz_pocket_mode_instructions_header">Per utilizzare il telefono:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Assicurarsi che l\'area blu (sensore di prossimità) mostrata sopra sia ostruita e libera da sporcizia o polvere.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Premere e tenere premuto il pulsante di accensione per uscire dalla modalità tasca.</string>
 +</resources>
 diff --git a/core/res/res/values-iw-rIL/pocket_strings.xml b/core/res/res/values-iw-rIL/pocket_strings.xml
 new file mode 100644
-index 000000000000..85b571b4f7e4
+index 000000000000..35a885b41223
 --- /dev/null
 +++ b/core/res/res/values-iw-rIL/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -965,15 +968,15 @@ index 000000000000..85b571b4f7e4
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">מצב כיס מופעל</string>
-+    <string name="pocket_mode_illustration_description">תרשים של טלפון בכיס</string>
-+    <string name="pocket_mode_instructions_header">לשימוש בטלפון שלך:</string>
-+    <string name="pocket_mode_instruction_step1">1. יש לוודא שהאזור הכחול (חיישן הקירבה) המוצג מעלה גלוי ואין עליו אבק או לכלוך.</string>
-+    <string name="pocket_mode_instruction_step2">2. ליחצו והחזיקו את כפתור ההפעלה ליציאה ממצב כיס.</string>
++    <string name="zz_pocket_mode_title">מצב כיס מופעל</string>
++    <string name="zz_pocket_mode_illustration_description">תרשים של טלפון בכיס</string>
++    <string name="zz_pocket_mode_instructions_header">לשימוש בטלפון שלך:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. יש לוודא שהאזור הכחול (חיישן הקירבה) המוצג מעלה גלוי ואין עליו אבק או לכלוך.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. ליחצו והחזיקו את כפתור ההפעלה ליציאה ממצב כיס.</string>
 +</resources>
 diff --git a/core/res/res/values-ja-rJP/pocket_strings.xml b/core/res/res/values-ja-rJP/pocket_strings.xml
 new file mode 100644
-index 000000000000..fab426833505
+index 000000000000..1f7da59feb22
 --- /dev/null
 +++ b/core/res/res/values-ja-rJP/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -984,15 +987,15 @@ index 000000000000..fab426833505
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">ポケットモードがアクティブです</string>
-+    <string name="pocket_mode_illustration_description">ポケットの中のスマートフォンのイラスト</string>
-+    <string name="pocket_mode_instructions_header">端末を使用するには</string>
-+    <string name="pocket_mode_instruction_step1">1. 上記の青色の領域 (近接センサー) が覆われておらず、汚れやほこりがないことを確認してください。</string>
-+    <string name="pocket_mode_instruction_step2">2. 電源ボタンを押したままにするとポケットモードを終了します。</string>
++    <string name="zz_pocket_mode_title">ポケットモードがアクティブです</string>
++    <string name="zz_pocket_mode_illustration_description">ポケットの中のスマートフォンのイラスト</string>
++    <string name="zz_pocket_mode_instructions_header">端末を使用するには</string>
++    <string name="zz_pocket_mode_instruction_step1">1. 上記の青色の領域 (近接センサー) が覆われておらず、汚れやほこりがないことを確認してください。</string>
++    <string name="zz_pocket_mode_instruction_step2">2. 電源ボタンを押したままにするとポケットモードを終了します。</string>
 +</resources>
 diff --git a/core/res/res/values-ko-rKR/pocket_strings.xml b/core/res/res/values-ko-rKR/pocket_strings.xml
 new file mode 100644
-index 000000000000..423cfe2228b7
+index 000000000000..1c8972056d17
 --- /dev/null
 +++ b/core/res/res/values-ko-rKR/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1003,15 +1006,15 @@ index 000000000000..423cfe2228b7
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">포켓 모드 사용 중</string>
-+    <string name="pocket_mode_illustration_description">주머니에 들어 있는 기기를 나타낸 그림</string>
-+    <string name="pocket_mode_instructions_header">기기를 사용하려면 다음 단계를 따르세요.</string>
-+    <string name="pocket_mode_instruction_step1">1. 파란색 영역(근접 센서)가 가려지거나 먼지, 흙이 묻지 않았는지 확인합니다.</string>
-+    <string name="pocket_mode_instruction_step2">2. 전원 버튼을 길게 눌러 포켓 모드를 종료합니다.</string>
++    <string name="zz_pocket_mode_title">포켓 모드 사용 중</string>
++    <string name="zz_pocket_mode_illustration_description">주머니에 들어 있는 기기를 나타낸 그림</string>
++    <string name="zz_pocket_mode_instructions_header">기기를 사용하려면 다음 단계를 따르세요.</string>
++    <string name="zz_pocket_mode_instruction_step1">1. 파란색 영역(근접 센서)가 가려지거나 먼지, 흙이 묻지 않았는지 확인합니다.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. 전원 버튼을 길게 눌러 포켓 모드를 종료합니다.</string>
 +</resources>
 diff --git a/core/res/res/values-ku-rTR/pocket_strings.xml b/core/res/res/values-ku-rTR/pocket_strings.xml
 new file mode 100644
-index 000000000000..4e8b9acbd84c
+index 000000000000..f11505c2050c
 --- /dev/null
 +++ b/core/res/res/values-ku-rTR/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1022,15 +1025,15 @@ index 000000000000..4e8b9acbd84c
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Pocket mode is active</string>
-+    <string name="pocket_mode_illustration_description">Illustration of phone in pocket</string>
-+    <string name="pocket_mode_instructions_header">Ji bo ku têlefona xwe bikar bînin:</string>
-+    <string name="pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
-+    <string name="pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">Ji bo ku têlefona xwe bikar bînin:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
 +</resources>
 diff --git a/core/res/res/values-nl-rNL/pocket_strings.xml b/core/res/res/values-nl-rNL/pocket_strings.xml
 new file mode 100644
-index 000000000000..24c0a98f791e
+index 000000000000..4636920ea5c0
 --- /dev/null
 +++ b/core/res/res/values-nl-rNL/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1041,15 +1044,15 @@ index 000000000000..24c0a98f791e
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Pocket mode is aan</string>
-+    <string name="pocket_mode_illustration_description">Illustratie van de telefoon in zak</string>
-+    <string name="pocket_mode_instructions_header">Om je telefoon te gebruiken:</string>
-+    <string name="pocket_mode_instruction_step1">1. Zorg ervoor dat de blauwe oppervlakte (nabijheidssensor) hierboven onbelemmerd en vrij is van vuil of stof.</string>
-+    <string name="pocket_mode_instruction_step2">2. Houd de aan/uit-knop ingedrukt om de broekzak modus te sluiten.</string>
++    <string name="zz_pocket_mode_title">Pocket mode is aan</string>
++    <string name="zz_pocket_mode_illustration_description">Illustratie van de telefoon in zak</string>
++    <string name="zz_pocket_mode_instructions_header">Om je telefoon te gebruiken:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Zorg ervoor dat de blauwe oppervlakte (nabijheidssensor) hierboven onbelemmerd en vrij is van vuil of stof.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Houd de aan/uit-knop ingedrukt om de broekzak modus te sluiten.</string>
 +</resources>
 diff --git a/core/res/res/values-pl-rPL/pocket_strings.xml b/core/res/res/values-pl-rPL/pocket_strings.xml
 new file mode 100644
-index 000000000000..f365400f5095
+index 000000000000..c001a762f86c
 --- /dev/null
 +++ b/core/res/res/values-pl-rPL/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1060,15 +1063,15 @@ index 000000000000..f365400f5095
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Tryb kieszonkowy jest aktywny</string>
-+    <string name="pocket_mode_illustration_description">Ilustracja telefonu w kieszeni</string>
-+    <string name="pocket_mode_instructions_header">Aby korzystać z telefonu:</string>
-+    <string name="pocket_mode_instruction_step1">1. Upewnij się, że niebieski obszar (czujnik zbliżeniowy) pokazany powyżej jest odsłonięty i wolny od brudu lub kurzu.</string>
-+    <string name="pocket_mode_instruction_step2">2. Naciśnij i przytrzymaj przycisk zasilania, aby wyjść z trybu kieszonkowego.</string>
++    <string name="zz_pocket_mode_title">Tryb kieszonkowy jest aktywny</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustracja telefonu w kieszeni</string>
++    <string name="zz_pocket_mode_instructions_header">Aby korzystać z telefonu:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Upewnij się, że niebieski obszar (czujnik zbliżeniowy) pokazany powyżej jest odsłonięty i wolny od brudu lub kurzu.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Naciśnij i przytrzymaj przycisk zasilania, aby wyjść z trybu kieszonkowego.</string>
 +</resources>
 diff --git a/core/res/res/values-pt-rBR/pocket_strings.xml b/core/res/res/values-pt-rBR/pocket_strings.xml
 new file mode 100644
-index 000000000000..bed85d9eb9fb
+index 000000000000..414d9fd2ebbc
 --- /dev/null
 +++ b/core/res/res/values-pt-rBR/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1079,15 +1082,15 @@ index 000000000000..bed85d9eb9fb
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Modo de bolso está ativo</string>
-+    <string name="pocket_mode_illustration_description">Ilustração de telefone no bolso</string>
-+    <string name="pocket_mode_instructions_header">Para usar seu telefone:</string>
-+    <string name="pocket_mode_instruction_step1">1. Certifique-se de que a área azul (sensor de proximidade) mostrada acima esteja desobstruída e livre de sujeira ou poeira.</string>
-+    <string name="pocket_mode_instruction_step2">2. Pressione e segure o botão liga/desliga para sair do modo de bolso.</string>
++    <string name="zz_pocket_mode_title">Modo de bolso está ativo</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustração de telefone no bolso</string>
++    <string name="zz_pocket_mode_instructions_header">Para usar seu telefone:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Certifique-se de que a área azul (sensor de proximidade) mostrada acima esteja desobstruída e livre de sujeira ou poeira.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Pressione e segure o botão liga/desliga para sair do modo de bolso.</string>
 +</resources>
 diff --git a/core/res/res/values-pt-rPT/pocket_strings.xml b/core/res/res/values-pt-rPT/pocket_strings.xml
 new file mode 100644
-index 000000000000..090b79279773
+index 000000000000..1bf0f0bb3bff
 --- /dev/null
 +++ b/core/res/res/values-pt-rPT/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1098,15 +1101,15 @@ index 000000000000..090b79279773
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Modo de bolso está ativo</string>
-+    <string name="pocket_mode_illustration_description">Ilustração do telefone no bolso</string>
-+    <string name="pocket_mode_instructions_header">Para utilizar o seu telefone:</string>
-+    <string name="pocket_mode_instruction_step1">1. Certifique-se de que a área azul (sensor de proximidade) mostrada acima está desobstruído e livre de terra ou pó.</string>
-+    <string name="pocket_mode_instruction_step2">2. Pressione e segure o botão de ligar/desligar para sair do modo bolso.</string>
++    <string name="zz_pocket_mode_title">Modo de bolso está ativo</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustração do telefone no bolso</string>
++    <string name="zz_pocket_mode_instructions_header">Para utilizar o seu telefone:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Certifique-se de que a área azul (sensor de proximidade) mostrada acima está desobstruído e livre de terra ou pó.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Pressione e segure o botão de ligar/desligar para sair do modo bolso.</string>
 +</resources>
 diff --git a/core/res/res/values-ro-rRO/pocket_strings.xml b/core/res/res/values-ro-rRO/pocket_strings.xml
 new file mode 100644
-index 000000000000..cd3898a07b96
+index 000000000000..b295874a19c6
 --- /dev/null
 +++ b/core/res/res/values-ro-rRO/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1117,15 +1120,15 @@ index 000000000000..cd3898a07b96
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Modul de buzunar este activ</string>
-+    <string name="pocket_mode_illustration_description">Ilustrație de telefon în buzunar</string>
-+    <string name="pocket_mode_instructions_header">Pentru a folosi telefonul:</string>
-+    <string name="pocket_mode_instruction_step1">1. Asiguraţi-vă că zona albastră (senzorul de proximitate) de mai sus este neobstrucţionată şi fără noroi sau praf.</string>
-+    <string name="pocket_mode_instruction_step2">2. Apăsați și țineți apăsat butonul de pornire pentru a ieși din modul buzunar.</string>
++    <string name="zz_pocket_mode_title">Modul de buzunar este activ</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustrație de telefon în buzunar</string>
++    <string name="zz_pocket_mode_instructions_header">Pentru a folosi telefonul:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Asiguraţi-vă că zona albastră (senzorul de proximitate) de mai sus este neobstrucţionată şi fără noroi sau praf.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Apăsați și țineți apăsat butonul de pornire pentru a ieși din modul buzunar.</string>
 +</resources>
 diff --git a/core/res/res/values-ru-rRU/pocket_strings.xml b/core/res/res/values-ru-rRU/pocket_strings.xml
 new file mode 100644
-index 000000000000..ad3c990639dc
+index 000000000000..9eb51b5e3a74
 --- /dev/null
 +++ b/core/res/res/values-ru-rRU/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1136,15 +1139,15 @@ index 000000000000..ad3c990639dc
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Режим «В кармане» включен</string>
-+    <string name="pocket_mode_illustration_description">Иллюстрация телефона в кармане</string>
-+    <string name="pocket_mode_instructions_header">Для использования телефона:</string>
-+    <string name="pocket_mode_instruction_step1">1. Убедитесь, что синяя область (датчик приближения), показанная выше, не закрыт и не содержит грязи или пыли.</string>
-+    <string name="pocket_mode_instruction_step2">2. Нажмите и удерживайте кнопку питания, чтобы выйти из режима «В кармане».</string>
++    <string name="zz_pocket_mode_title">Режим «В кармане» включен</string>
++    <string name="zz_pocket_mode_illustration_description">Иллюстрация телефона в кармане</string>
++    <string name="zz_pocket_mode_instructions_header">Для использования телефона:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Убедитесь, что синяя область (датчик приближения), показанная выше, не закрыт и не содержит грязи или пыли.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Нажмите и удерживайте кнопку питания, чтобы выйти из режима «В кармане».</string>
 +</resources>
 diff --git a/core/res/res/values-sat-rIN/pocket_strings.xml b/core/res/res/values-sat-rIN/pocket_strings.xml
 new file mode 100644
-index 000000000000..d0e9af22c898
+index 000000000000..3ede1e64a01b
 --- /dev/null
 +++ b/core/res/res/values-sat-rIN/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1155,15 +1158,15 @@ index 000000000000..d0e9af22c898
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Pocket mode is active</string>
-+    <string name="pocket_mode_illustration_description">Illustration of phone in pocket</string>
-+    <string name="pocket_mode_instructions_header">To use your phone:</string>
-+    <string name="pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
-+    <string name="pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">To use your phone:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
 +</resources>
 diff --git a/core/res/res/values-sk-rSK/pocket_strings.xml b/core/res/res/values-sk-rSK/pocket_strings.xml
 new file mode 100644
-index 000000000000..beebd980afd2
+index 000000000000..bdee89703385
 --- /dev/null
 +++ b/core/res/res/values-sk-rSK/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1174,15 +1177,15 @@ index 000000000000..beebd980afd2
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Režim detekcie nosenia vo vrecku je aktívny</string>
-+    <string name="pocket_mode_illustration_description">Znázornenie režimu detekcie nosenia vo vrecku</string>
-+    <string name="pocket_mode_instructions_header">Ak chcete používať telefón:</string>
-+    <string name="pocket_mode_instruction_step1">1. Uistite sa, že modrá oblasť (snímač priblíženia) zobrazená vyššie je bez prekážok, nečistôt alebo prachu.</string>
-+    <string name="pocket_mode_instruction_step2">2. Stlačte a podržte tlačidlo napájania, pre vypnutie režimu detekcie nosenia vo vrecku.</string>
++    <string name="zz_pocket_mode_title">Režim detekcie nosenia vo vrecku je aktívny</string>
++    <string name="zz_pocket_mode_illustration_description">Znázornenie režimu detekcie nosenia vo vrecku</string>
++    <string name="zz_pocket_mode_instructions_header">Ak chcete používať telefón:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Uistite sa, že modrá oblasť (snímač priblíženia) zobrazená vyššie je bez prekážok, nečistôt alebo prachu.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Stlačte a podržte tlačidlo napájania, pre vypnutie režimu detekcie nosenia vo vrecku.</string>
 +</resources>
 diff --git a/core/res/res/values-tr-rTR/pocket_strings.xml b/core/res/res/values-tr-rTR/pocket_strings.xml
 new file mode 100644
-index 000000000000..f3a1f1dff6b9
+index 000000000000..0a0cb0adcd7e
 --- /dev/null
 +++ b/core/res/res/values-tr-rTR/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1193,15 +1196,15 @@ index 000000000000..f3a1f1dff6b9
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Cep modu kullanımda</string>
-+    <string name="pocket_mode_illustration_description">Cepteki telefon illüstrasyon</string>
-+    <string name="pocket_mode_instructions_header">Telefonunuzu kullanmak için:</string>
-+    <string name="pocket_mode_instruction_step1">1. Yukarıda gösterilen mavi alanın (yakınlık sensörü) engellenmediğinden ve kir pas içermediğinden emin olun.</string>
-+    <string name="pocket_mode_instruction_step2">2. Cep modundan çıkmak için güç düğmesini basılı tutun.</string>
++    <string name="zz_pocket_mode_title">Cep modu kullanımda</string>
++    <string name="zz_pocket_mode_illustration_description">Cepteki telefon illüstrasyon</string>
++    <string name="zz_pocket_mode_instructions_header">Telefonunuzu kullanmak için:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Yukarıda gösterilen mavi alanın (yakınlık sensörü) engellenmediğinden ve kir pas içermediğinden emin olun.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Cep modundan çıkmak için güç düğmesini basılı tutun.</string>
 +</resources>
 diff --git a/core/res/res/values-uk-rUA/pocket_strings.xml b/core/res/res/values-uk-rUA/pocket_strings.xml
 new file mode 100644
-index 000000000000..1d71d4df0bd0
+index 000000000000..3b3674cb0ba4
 --- /dev/null
 +++ b/core/res/res/values-uk-rUA/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1212,15 +1215,15 @@ index 000000000000..1d71d4df0bd0
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Кишеньковий режим активний</string>
-+    <string name="pocket_mode_illustration_description">Ілюстрація телефону в кишені</string>
-+    <string name="pocket_mode_instructions_header">Щоб скористатися вашим телефоном:</string>
-+    <string name="pocket_mode_instruction_step1">1. Переконайтеся, що синя область (датчик наближення) показана вище не перешкоджає або не витрачається на пил.</string>
-+    <string name="pocket_mode_instruction_step2">2. Натисніть і утримуйте кнопку живлення, щоб вийти з кишенькового режиму.</string>
++    <string name="zz_pocket_mode_title">Кишеньковий режим активний</string>
++    <string name="zz_pocket_mode_illustration_description">Ілюстрація телефону в кишені</string>
++    <string name="zz_pocket_mode_instructions_header">Щоб скористатися вашим телефоном:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Переконайтеся, що синя область (датчик наближення) показана вище не перешкоджає або не витрачається на пил.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Натисніть і утримуйте кнопку живлення, щоб вийти з кишенькового режиму.</string>
 +</resources>
 diff --git a/core/res/res/values-vi-rVN/pocket_strings.xml b/core/res/res/values-vi-rVN/pocket_strings.xml
 new file mode 100644
-index 000000000000..6aefe7ce0460
+index 000000000000..e939e6db4f9f
 --- /dev/null
 +++ b/core/res/res/values-vi-rVN/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1231,15 +1234,15 @@ index 000000000000..6aefe7ce0460
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Chế độ bỏ túi đang được bật</string>
-+    <string name="pocket_mode_illustration_description">Hình minh họa điện thoại trong túi</string>
-+    <string name="pocket_mode_instructions_header">Để tiếp tục sử dụng hãy:</string>
-+    <string name="pocket_mode_instruction_step1">1. Đảm bảo khu vực màu xanh (cảm biến tiệm cận) không bị che hoặc không bám bụi.</string>
-+    <string name="pocket_mode_instruction_step2">2. Ấn giữ nút nguồn để tiếp tục.</string>
++    <string name="zz_pocket_mode_title">Chế độ bỏ túi đang được bật</string>
++    <string name="zz_pocket_mode_illustration_description">Hình minh họa điện thoại trong túi</string>
++    <string name="zz_pocket_mode_instructions_header">Để tiếp tục sử dụng hãy:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Đảm bảo khu vực màu xanh (cảm biến tiệm cận) không bị che hoặc không bám bụi.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Ấn giữ nút nguồn để tiếp tục.</string>
 +</resources>
 diff --git a/core/res/res/values-zh-rCN/pocket_strings.xml b/core/res/res/values-zh-rCN/pocket_strings.xml
 new file mode 100644
-index 000000000000..87e2a4330539
+index 000000000000..d8b78cf28060
 --- /dev/null
 +++ b/core/res/res/values-zh-rCN/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1250,15 +1253,15 @@ index 000000000000..87e2a4330539
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">口袋检测已开启</string>
-+    <string name="pocket_mode_illustration_description">口袋检测说明</string>
-+    <string name="pocket_mode_instructions_header">如需使用您的手机：</string>
-+    <string name="pocket_mode_instruction_step1">1. 确保上面显示的蓝色区域 ( 距离传感器 ) 不受遮挡，且没有泥土或灰尘。</string>
-+    <string name="pocket_mode_instruction_step2">2. 按住电源按钮可退出口袋检测。</string>
++    <string name="zz_pocket_mode_title">口袋检测已开启</string>
++    <string name="zz_pocket_mode_illustration_description">口袋检测说明</string>
++    <string name="zz_pocket_mode_instructions_header">如需使用您的手机：</string>
++    <string name="zz_pocket_mode_instruction_step1">1. 确保上面显示的蓝色区域 ( 距离传感器 ) 不受遮挡，且没有泥土或灰尘。</string>
++    <string name="zz_pocket_mode_instruction_step2">2. 按住电源按钮可退出口袋检测。</string>
 +</resources>
 diff --git a/core/res/res/values-zh-rTW/pocket_strings.xml b/core/res/res/values-zh-rTW/pocket_strings.xml
 new file mode 100644
-index 000000000000..110df86b96b4
+index 000000000000..f75aacf36d18
 --- /dev/null
 +++ b/core/res/res/values-zh-rTW/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1269,14 +1272,14 @@ index 000000000000..110df86b96b4
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">防誤觸模式已啟用</string>
-+    <string name="pocket_mode_illustration_description">防誤觸模式示意圖</string>
-+    <string name="pocket_mode_instructions_header">若要使用您的手機：</string>
-+    <string name="pocket_mode_instruction_step1">1. 請確保上圖所示的藍色區域(感測器)無障礙物、灰塵或污垢。</string>
-+    <string name="pocket_mode_instruction_step2">2. 長按電源鍵以退出防誤觸模式。</string>
++    <string name="zz_pocket_mode_title">防誤觸模式已啟用</string>
++    <string name="zz_pocket_mode_illustration_description">防誤觸模式示意圖</string>
++    <string name="zz_pocket_mode_instructions_header">若要使用您的手機：</string>
++    <string name="zz_pocket_mode_instruction_step1">1. 請確保上圖所示的藍色區域(感測器)無障礙物、灰塵或污垢。</string>
++    <string name="zz_pocket_mode_instruction_step2">2. 長按電源鍵以退出防誤觸模式。</string>
 +</resources>
 diff --git a/core/res/res/values/custom_symbols.xml b/core/res/res/values/custom_symbols.xml
-index 2abef82e807a..32c8dfa1d8ba 100644
+index 2abef82e807a..6a366dbd9a32 100644
 --- a/core/res/res/values/custom_symbols.xml
 +++ b/core/res/res/values/custom_symbols.xml
 @@ -142,4 +142,17 @@
@@ -1285,21 +1288,21 @@ index 2abef82e807a..32c8dfa1d8ba 100644
      <java-symbol type="bool" name="config_flingBoost" id="0x0111f002" />
 +
 +    <!-- Pocket Lock -->
-+    <java-symbol type="layout" name="pocket_lock_view" />
++    <java-symbol type="layout" name="zz_pocket_lock_view" />
 +
 +    <!-- Pocket bridge -->
-+    <java-symbol type="string" name="config_pocketBridgeSysfsInpocket" />
-+    <java-symbol type="bool" name="config_pocketModeSupported" />
-+    <java-symbol type="bool" name="config_pocketUseLightSensor" />
++    <java-symbol type="string" name="zz_config_pocketBridgeSysfsInpocket" />
++    <java-symbol type="bool" name="zz_config_pocketModeSupported" />
++    <java-symbol type="bool" name="zz_config_pocketUseLightSensor" />
 +
 +    <!-- Pocket Service -->
-+    <java-symbol type="string" name="config_pocketJudgeVendorSensorName" />
-+    <java-symbol type="dimen" name="config_pocketJudgeVendorSensorValue" />
-+    <java-symbol type="string" name="config_pocketJudgeVendorProximitySensorName" />
++    <java-symbol type="string" name="zz_config_pocketJudgeVendorSensorName" />
++    <java-symbol type="dimen" name="zz_config_pocketJudgeVendorSensorValue" />
++    <java-symbol type="string" name="zz_config_pocketJudgeVendorProximitySensorName" />
  </resources>
 diff --git a/core/res/res/values/pocket_config.xml b/core/res/res/values/pocket_config.xml
 new file mode 100644
-index 000000000000..7b83396edde3
+index 000000000000..330f5a6cb390
 --- /dev/null
 +++ b/core/res/res/values/pocket_config.xml
 @@ -0,0 +1,20 @@
@@ -1312,20 +1315,20 @@ index 000000000000..7b83396edde3
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 +    <!-- Defines the sysfs attribute path used by pocket bridge
 +         to communicate pocket state to the pocket judge kernel driver. -->
-+    <string name="config_pocketBridgeSysfsInpocket"></string>
++    <string name="zz_config_pocketBridgeSysfsInpocket"></string>
 +
 +    <!-- Pocket Lock -->
-+    <bool name="config_pocketModeSupported">true</bool>
-+    <bool name="config_pocketUseLightSensor">true</bool>
++    <bool name="zz_config_pocketModeSupported">true</bool>
++    <bool name="zz_config_pocketUseLightSensor">true</bool>
 +
 +    <!-- Defines custom OEM sensor for pocket detection. -->
-+    <string name="config_pocketJudgeVendorSensorName"></string>
-+    <item name="config_pocketJudgeVendorSensorValue" format="float" type="dimen">1.0</item>
-+    <string name="config_pocketJudgeVendorProximitySensorName"></string>
++    <string name="zz_config_pocketJudgeVendorSensorName"></string>
++    <item name="zz_config_pocketJudgeVendorSensorValue" format="float" type="dimen">1.0</item>
++    <string name="zz_config_pocketJudgeVendorProximitySensorName"></string>
 +</resources>
 diff --git a/core/res/res/values/pocket_dimens.xml b/core/res/res/values/pocket_dimens.xml
 new file mode 100644
-index 000000000000..879b221ae2d9
+index 000000000000..c99bac2d814b
 --- /dev/null
 +++ b/core/res/res/values/pocket_dimens.xml
 @@ -0,0 +1,19 @@
@@ -1336,21 +1339,21 @@ index 000000000000..879b221ae2d9
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <dimen name="pocket_mode_illustration_width">175dp</dimen>
-+    <dimen name="pocket_mode_illustration_height">350dp</dimen>
-+    <dimen name="pocket_mode_illustration_margin_top">56dp</dimen>
-+    <dimen name="pocket_mode_title_size">24sp</dimen>
-+    <dimen name="pocket_mode_title_margin_horizontal">56dp</dimen>
-+    <dimen name="pocket_mode_instructions_container_margin_horizontal">24dp</dimen>
-+    <dimen name="pocket_mode_instructions_container_margin_top">56dp</dimen>
-+    <dimen name="pocket_mode_instructions_title_size">16sp</dimen>
-+    <dimen name="pocket_mode_instructions_steps_margin_top">8dp</dimen>
-+    <dimen name="pocket_mode_instructions_step_size">14sp</dimen>
-+    <dimen name="pocket_mode_instructions_step_margin_top">8dp</dimen>
++    <dimen name="zz_pocket_mode_illustration_width">175dp</dimen>
++    <dimen name="zz_pocket_mode_illustration_height">350dp</dimen>
++    <dimen name="zz_pocket_mode_illustration_margin_top">56dp</dimen>
++    <dimen name="zz_pocket_mode_title_size">24sp</dimen>
++    <dimen name="zz_pocket_mode_title_margin_horizontal">56dp</dimen>
++    <dimen name="zz_pocket_mode_instructions_container_margin_horizontal">24dp</dimen>
++    <dimen name="zz_pocket_mode_instructions_container_margin_top">56dp</dimen>
++    <dimen name="zz_pocket_mode_instructions_title_size">16sp</dimen>
++    <dimen name="zz_pocket_mode_instructions_steps_margin_top">8dp</dimen>
++    <dimen name="zz_pocket_mode_instructions_step_size">14sp</dimen>
++    <dimen name="zz_pocket_mode_instructions_step_margin_top">8dp</dimen>
 +</resources>
 diff --git a/core/res/res/values/pocket_strings.xml b/core/res/res/values/pocket_strings.xml
 new file mode 100644
-index 000000000000..d0e9af22c898
+index 000000000000..3ede1e64a01b
 --- /dev/null
 +++ b/core/res/res/values/pocket_strings.xml
 @@ -0,0 +1,13 @@
@@ -1361,15 +1364,15 @@ index 000000000000..d0e9af22c898
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <string name="pocket_mode_title">Pocket mode is active</string>
-+    <string name="pocket_mode_illustration_description">Illustration of phone in pocket</string>
-+    <string name="pocket_mode_instructions_header">To use your phone:</string>
-+    <string name="pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
-+    <string name="pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">To use your phone:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
 +</resources>
 diff --git a/core/res/res/values/pocket_styles.xml b/core/res/res/values/pocket_styles.xml
 new file mode 100644
-index 000000000000..f17dfcc6dd51
+index 000000000000..79ee92998263
 --- /dev/null
 +++ b/core/res/res/values/pocket_styles.xml
 @@ -0,0 +1,26 @@
@@ -1380,20 +1383,20 @@ index 000000000000..f17dfcc6dd51
 +     SPDX-License-Identifier: Apache-2.0
 +-->
 +<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-+    <style name="PocketModeTitle">
-+        <item name="android:textSize">@dimen/pocket_mode_title_size</item>
++    <style name="zz_PocketModeTitle">
++        <item name="android:textSize">@dimen/zz_pocket_mode_title_size</item>
 +        <item name="android:textColor">@android:color/white</item>
 +        <item name="android:alpha">0.85</item>
 +    </style>
 +
-+    <style name="PocketModeInstructionsTitle">
-+        <item name="android:textSize">@dimen/pocket_mode_instructions_title_size</item>
++    <style name="zz_PocketModeInstructionsTitle">
++        <item name="android:textSize">@dimen/zz_pocket_mode_instructions_title_size</item>
 +        <item name="android:textColor">@android:color/white</item>
 +        <item name="android:alpha">0.5</item>
 +    </style>
 +
-+    <style name="PocketModeInstructionStep">
-+        <item name="android:textSize">@dimen/pocket_mode_instructions_step_size</item>
++    <style name="zz_PocketModeInstructionStep">
++        <item name="android:textSize">@dimen/zz_pocket_mode_instructions_step_size</item>
 +        <item name="android:textColor">@android:color/white</item>
 +        <item name="android:alpha">0.5</item>
 +    </style>
@@ -1401,7 +1404,7 @@ index 000000000000..f17dfcc6dd51
 +</resources>
 diff --git a/services/core/java/com/android/server/pocket/PocketBridgeService.java b/services/core/java/com/android/server/pocket/PocketBridgeService.java
 new file mode 100644
-index 000000000000..5fc5e2721cc4
+index 000000000000..a243a8831969
 --- /dev/null
 +++ b/services/core/java/com/android/server/pocket/PocketBridgeService.java
 @@ -0,0 +1,184 @@
@@ -1492,7 +1495,7 @@ index 000000000000..5fc5e2721cc4
 +        mPocketManager = (PocketManager)
 +                context.getSystemService(Context.POCKET_SERVICE);
 +        mSupportedByDevice = mContext.getResources().getBoolean(
-+                                 com.android.internal.R.bool.config_pocketModeSupported);
++                                 com.android.internal.R.bool.zz_config_pocketModeSupported);
 +        mObserver = new PocketBridgeObserver(mHandler);
 +        if (mSupportedByDevice){
 +            mObserver.onChange(true);
@@ -1532,7 +1535,7 @@ index 000000000000..5fc5e2721cc4
 +            try {
 +                mFileOutputStream = new FileOutputStream(
 +                    mContext.getResources().getString(
-+                        com.android.internal.R.string.config_pocketBridgeSysfsInpocket)
++                        com.android.internal.R.string.zz_config_pocketBridgeSysfsInpocket)
 +                );
 +                mPrintWriter = new FastPrintWriter(mFileOutputStream, true, 128);
 +            }
@@ -1591,7 +1594,7 @@ index 000000000000..5fc5e2721cc4
 +}
 diff --git a/services/core/java/com/android/server/pocket/PocketService.java b/services/core/java/com/android/server/pocket/PocketService.java
 new file mode 100644
-index 000000000000..5f1fd0756bc6
+index 000000000000..dc589cc2dc69
 --- /dev/null
 +++ b/services/core/java/com/android/server/pocket/PocketService.java
 @@ -0,0 +1,917 @@
@@ -1770,11 +1773,11 @@ index 000000000000..5f1fd0756bc6
 +        mHandler = new PocketHandler(handlerThread.getLooper());
 +        mSensorManager = (SensorManager) mContext.getSystemService(Context.SENSOR_SERVICE);
 +        mVendorPocketSensor = mContext.getResources().getString(
-+                        com.android.internal.R.string.config_pocketJudgeVendorSensorName);
++                        com.android.internal.R.string.zz_config_pocketJudgeVendorSensorName);
 +        mVendorPocketSensorValue = mContext.getResources().getFloat(
-+                        com.android.internal.R.dimen.config_pocketJudgeVendorSensorValue);
++                        com.android.internal.R.dimen.zz_config_pocketJudgeVendorSensorValue);
 +        String vendorProximitySensor = mContext.getResources().getString(
-+                        com.android.internal.R.string.config_pocketJudgeVendorProximitySensorName);
++                        com.android.internal.R.string.zz_config_pocketJudgeVendorProximitySensorName);
 +        if (vendorProximitySensor != null && !vendorProximitySensor.isEmpty()) {
 +            mProximitySensor = getSensor(mSensorManager, vendorProximitySensor);
 +        } else {
@@ -1789,7 +1792,7 @@ index 000000000000..5f1fd0756bc6
 +        }
 +        mVendorSensor = getSensor(mSensorManager, mVendorPocketSensor);
 +        mSupportedByDevice = mContext.getResources().getBoolean(
-+                                 com.android.internal.R.bool.config_pocketModeSupported);
++                                 com.android.internal.R.bool.zz_config_pocketModeSupported);
 +        mObserver = new PocketObserver(mHandler);
 +        if (mSupportedByDevice){
 +            mObserver.onChange(true);
@@ -2193,7 +2196,7 @@ index 000000000000..5f1fd0756bc6
 +
 +    private void startListeningForLight() {
 +        boolean mUseLightSensor = mContext.getResources().getBoolean(
-+                                    com.android.internal.R.bool.config_pocketUseLightSensor);
++                                    com.android.internal.R.bool.zz_config_pocketUseLightSensor);
 +
 +        if (mVendorSensor != null) {
 +            return;
@@ -2513,7 +2516,7 @@ index 000000000000..5f1fd0756bc6
 +    }
 +}
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index caf3c586025c..1146400b7eb2 100644
+index caf3c586025c..d0074c113fcb 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
 @@ -189,6 +189,8 @@ import android.os.UserHandle;
@@ -2709,7 +2712,7 @@ index caf3c586025c..1146400b7eb2 100644
          // So it is better not to bind keyguard here.
          mKeyguardDelegate.onSystemReady();
  
-+        if (mContext.getResources().getBoolean(com.android.internal.R.bool.config_pocketModeSupported)) {
++        if (mContext.getResources().getBoolean(com.android.internal.R.bool.zz_config_pocketModeSupported)) {
 +            mPocketManager = (PocketManager) mContext.getSystemService(Context.POCKET_SERVICE);
 +            mPocketManager.addCallback(mPocketCallback);
 +            mPocketLock = new PocketLock(mContext);
@@ -2720,7 +2723,7 @@ index caf3c586025c..1146400b7eb2 100644
              mVrManagerInternal.addPersistentVrModeStateListener(mPersistentVrModeListener);
 diff --git a/services/core/java/com/android/server/policy/pocket/PocketLock.java b/services/core/java/com/android/server/policy/pocket/PocketLock.java
 new file mode 100644
-index 000000000000..9183d661a766
+index 000000000000..1026179a5ee7
 --- /dev/null
 +++ b/services/core/java/com/android/server/policy/pocket/PocketLock.java
 @@ -0,0 +1,195 @@
@@ -2779,7 +2782,7 @@ index 000000000000..9183d661a766
 +        mWindowManager = (WindowManager) mContext.getSystemService(Context.WINDOW_SERVICE);
 +        mLayoutParams = getLayoutParams();
 +        mView = LayoutInflater.from(mContext).inflate(
-+                com.android.internal.R.layout.pocket_lock_view, null);
++                com.android.internal.R.layout.zz_pocket_lock_view, null);
 +    }
 +
 +    public void show(final boolean animate) {
@@ -2920,7 +2923,7 @@ index 000000000000..9183d661a766
 +
 +}
 diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
-index 561e1d34f6da..a979de491263 100644
+index 561e1d34f6da..188ca29c5529 100644
 --- a/services/java/com/android/server/SystemServer.java
 +++ b/services/java/com/android/server/SystemServer.java
 @@ -224,6 +224,8 @@ import com.android.server.os.SchedulingPolicyService;
@@ -2937,14 +2940,14 @@ index 561e1d34f6da..a979de491263 100644
              t.traceEnd();
  
 +            if (context.getResources().getBoolean(
-+                    com.android.internal.R.bool.config_pocketModeSupported)) {
++                    com.android.internal.R.bool.zz_config_pocketModeSupported)) {
 +                t.traceBegin("StartPocketService");
 +                mSystemServiceManager.startService(PocketService.class);
 +                t.traceEnd();
 +            }
 +
 +            if (!context.getResources().getString(
-+                    com.android.internal.R.string.config_pocketBridgeSysfsInpocket).isEmpty()) {
++                    com.android.internal.R.string.zz_config_pocketBridgeSysfsInpocket).isEmpty()) {
 +                t.traceBegin("StartPocketBridgeService");
 +                mSystemServiceManager.startService(PocketBridgeService.class);
 +                t.traceEnd();
