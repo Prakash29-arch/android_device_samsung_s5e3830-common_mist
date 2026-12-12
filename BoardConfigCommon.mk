@@ -57,7 +57,7 @@ TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
 
 # Graphics
-TARGET_USES_VULKAN := true
+TARGET_USES_VULKAN := false
 TARGET_BOARD_KERNEL_HEADERS := hardware/samsung_slsi-linaro/exynos/kernel-5.10-headers/kernel-headers
 $(call soong_config_set,libacryl,target_soc_base,exynos3830)
 $(call soong_config_set,libacryl,default_scaler,mscl_3830)
