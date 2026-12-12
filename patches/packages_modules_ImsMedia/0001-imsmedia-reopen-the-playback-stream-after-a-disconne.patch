@@ -1,0 +1,64 @@
+From a57407a526a027778b2ab06dc196b7e93e01723a Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 21:33:16 +0300
+Subject: [PATCH] imsmedia: reopen the playback stream after a disconnect
+
+the player writes with blocking calls and has no data callback, so
+aaudio never calls the error callback when a route change disconnects
+the stream. switching to the speaker during a call disconnects the
+mmap stream and onDataFrame bails out on the non started state, so the
+downlink stays dead or garbled until the call ends.
+
+check for the disconnected state before writing and reopen the stream
+in place, reusing the restart path without taking the lock twice.
+---
+ .../core/audio/android/ImsMediaAudioPlayer.cpp       | 12 ++++++++++++
+ .../core/audio/android/include/ImsMediaAudioPlayer.h |  1 +
+ 2 files changed, 13 insertions(+)
+
+diff --git a/service/src/com/android/telephony/imsmedia/lib/libimsmedia/core/audio/android/ImsMediaAudioPlayer.cpp b/service/src/com/android/telephony/imsmedia/lib/libimsmedia/core/audio/android/ImsMediaAudioPlayer.cpp
+index a9539d5..fec5fcc 100644
+--- a/service/src/com/android/telephony/imsmedia/lib/libimsmedia/core/audio/android/ImsMediaAudioPlayer.cpp
++++ b/service/src/com/android/telephony/imsmedia/lib/libimsmedia/core/audio/android/ImsMediaAudioPlayer.cpp
+@@ -281,6 +281,14 @@ bool ImsMediaAudioPlayer::onDataFrame(uint8_t* buffer, uint32_t size, FrameType
+ {
+     ImsMediaMutex::Autolock lock(mMutex);
+ 
++    // blocking write streams never get the error callback when a route change disconnects them
++    if (mAudioStream != nullptr &&
++            AAudioStream_getState(mAudioStream) == AAUDIO_STREAM_STATE_DISCONNECTED)
++    {
++        IMLOGW0("[onDataFrame] stream disconnected, reopening");
++        restartAudioStream_l();
++    }
++
+     if (size == 0 || buffer == nullptr || mAudioStream == nullptr ||
+             AAudioStream_getState(mAudioStream) != AAUDIO_STREAM_STATE_STARTED)
+     {
+@@ -458,7 +466,11 @@ void ImsMediaAudioPlayer::openAudioStream()
+ void ImsMediaAudioPlayer::restartAudioStream()
+ {
+     ImsMediaMutex::Autolock lock(mMutex);
++    restartAudioStream_l();
++}
+ 
++void ImsMediaAudioPlayer::restartAudioStream_l()
++{
+     if (mAudioStream == nullptr)
+     {
+         return;
+diff --git a/service/src/com/android/telephony/imsmedia/lib/libimsmedia/core/audio/android/include/ImsMediaAudioPlayer.h b/service/src/com/android/telephony/imsmedia/lib/libimsmedia/core/audio/android/include/ImsMediaAudioPlayer.h
+index cfdf2d3..a6294ce 100644
+--- a/service/src/com/android/telephony/imsmedia/lib/libimsmedia/core/audio/android/include/ImsMediaAudioPlayer.h
++++ b/service/src/com/android/telephony/imsmedia/lib/libimsmedia/core/audio/android/include/ImsMediaAudioPlayer.h
+@@ -154,6 +154,7 @@ public:
+ private:
+     void openAudioStream();
+     void restartAudioStream();
++    void restartAudioStream_l();
+     static void audioErrorCallback(AAudioStream* stream, void* userData, aaudio_result_t error);
+     bool decodeAmr(uint8_t* buffer, uint32_t size);
+     bool decodeEvs(uint8_t* buffer, uint32_t size);
+-- 
+2.56.0
+
