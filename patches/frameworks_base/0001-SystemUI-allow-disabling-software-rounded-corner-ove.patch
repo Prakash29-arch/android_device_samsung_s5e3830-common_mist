@@ -14,22 +14,22 @@ add config_drawRoundedCornerOverlay so devices can keep the framework
 corner radii for layout and animations while skipping the software
 corner overlay windows.
 ---
- packages/SystemUI/res/values/custom_config.xml              | 3 +++
+ packages/SystemUI/res/values/s5e3830_config.xml             | 5 +++++
  .../com/android/systemui/decor/RoundedCornerResDelegate.kt  | 6 ++++++
- 2 files changed, 9 insertions(+)
+ 2 files changed, 11 insertions(+)
+ create mode 100644 packages/SystemUI/res/values/s5e3830_config.xml
 
-diff --git a/packages/SystemUI/res/values/custom_config.xml b/packages/SystemUI/res/values/custom_config.xml
-index ccb178f5d782..b55e73302a86 100644
---- a/packages/SystemUI/res/values/custom_config.xml
-+++ b/packages/SystemUI/res/values/custom_config.xml
-@@ -76,4 +76,7 @@
- 
-     <!-- Whether to play turbulence noise after clicking the play button -->
-     <bool name="config_turbulenceNoise">true</bool>
-+
+diff --git a/packages/SystemUI/res/values/s5e3830_config.xml b/packages/SystemUI/res/values/s5e3830_config.xml
+new file mode 100644
+index 000000000000..eec577a04131
+--- /dev/null
++++ b/packages/SystemUI/res/values/s5e3830_config.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
 +    <!-- Whether ScreenDecorations draws software rounded corner overlays -->
 +    <bool name="config_drawRoundedCornerOverlay">true</bool>
- </resources>
++</resources>
 diff --git a/packages/SystemUI/src/com/android/systemui/decor/RoundedCornerResDelegate.kt b/packages/SystemUI/src/com/android/systemui/decor/RoundedCornerResDelegate.kt
 index 0314b0fe2ca3..9720ffc52e3f 100644
 --- a/packages/SystemUI/src/com/android/systemui/decor/RoundedCornerResDelegate.kt
