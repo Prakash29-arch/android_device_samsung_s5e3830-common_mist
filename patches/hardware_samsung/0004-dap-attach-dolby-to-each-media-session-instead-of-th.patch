@@ -1,7 +1,7 @@
 From fe697ad04547700f709ffa0603f375494a205b6a Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Wed, 9 Dec 2026 19:26:13 +0300
-Subject: [PATCH 5/5] dap: attach dolby to each media session instead of the
+Subject: [PATCH 4/4] dap: attach dolby to each media session instead of the
  output mix
 
 on the output mix dap sees the signal after the stream volume, so its

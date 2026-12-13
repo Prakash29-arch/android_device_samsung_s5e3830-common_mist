@@ -1,7 +1,7 @@
 From 30f41404f7b9a5de45b0534482dfdaae8b512764 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Wed, 18 Nov 2026 12:53:23 +0300
-Subject: [PATCH 3/5] health: report charging speed from hv_charger_status
+Subject: [PATCH 2/4] health: report charging speed from hv_charger_status
 
 samsung sec_battery exposes only online on ac/usb power supplies without
 current_max or voltage_max, leaving maxChargingCurrentMicroamps at 0.

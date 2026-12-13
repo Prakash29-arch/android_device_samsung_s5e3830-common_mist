@@ -1,7 +1,7 @@
 From 502472f4e633a2f82546520eb25ad050ec97c3a4 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 21:50:00 +0300
-Subject: [PATCH 1/5] gatekeeper: teegris: wait for tzdaemon before
+Subject: [PATCH 1/4] gatekeeper: teegris: wait for tzdaemon before
  initializing ta
 
 teegris tzdaemon sets vendor.tzdaemon to ready once the secure os has
