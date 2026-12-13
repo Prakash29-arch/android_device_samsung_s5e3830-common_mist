@@ -1,6 +1,6 @@
 # Common device tree for Samsung Exynos 850 (s5e3830)
 
-Shared device tree for Samsung Galaxy A14 4G (`a14`), A13 4G (`a13`), and A12s (`a12s`).
+Device tree for the Samsung Galaxy A13 4G (`a13`), Exynos 850.
 
 **Credits**
 - LineageOS (`samsungexynos850`) for `android_device_samsung_a21s-common` (Exynos 850 reference tree, `libinit`, `powerhint.json`, `thermal_info_config.json`, `CarrierSettingsOverlay`, NFC SKU config, `libsec-ril` SMSC shim)
