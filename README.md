@@ -5,6 +5,6 @@ Shared device tree for Samsung Galaxy A14 4G (`a14`), A13 4G (`a13`), and A12s (
 **Credits**
 - LineageOS (`samsungexynos850`) for `android_device_samsung_a21s-common` (Exynos 850 reference tree, `libinit`, `powerhint.json`, `thermal_info_config.json`, `CarrierSettingsOverlay`, NFC SKU config, `libsec-ril` SMSC shim)
 - LineageOS for `android_device_samsung_s5e9925-common` (GKI layout, USB gadget init, GPS init, `releasetools`)
-- LineageOS for `android_device_samsung_s5e8825-common` (`task_profiles.json`)
-- LineageOS for `android_hardware_samsung`, `android_device_samsung_slsi_sepolicy`, `android_hardware_samsung_slsi_scsc_wifibt_*`, `android_hardware_samsung_slsi-linaro_*` (`abox/main_abox.cpp`, `codec2/vendor.cpp`, `config` Exynos 850 build flags, graphics/HWC/gralloc/codec2/exynos), `android_hardware_lineage_generic-ims`, `android_packages_modules_ImsMedia`, `android_packages_apps_Aperture`, and `android_tools_extract-utils`
+- LineageOS for `android_device_samsung_s5e8825-common` (`task_profiles.json`, `include/audio` proxy headers adapted from Maja Błaszczak / Flopster101 / Secondarian, 64-bit audio HAL setup)
+- LineageOS for `android_hardware_samsung`, `android_device_samsung_slsi_sepolicy`, `android_hardware_samsung_slsi_scsc_wifibt_*`, `android_hardware_samsung_slsi-linaro_*` (`abox/main_abox.cpp`, `codec2/vendor.cpp`, `config` Exynos 850 build flags, graphics/HWC/gralloc/codec2/exynos/`audiohal_comv1`), `android_hardware_lineage_generic-ims`, `android_packages_modules_ImsMedia`, `android_packages_apps_Aperture`, and `android_tools_extract-utils`
 - crDroid and ParanoidAndroid for pocket lock

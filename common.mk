@@ -7,7 +7,11 @@
 COMMON_PATH := device/samsung/s5e3830-common
 
 # All components inherited here go to system image
+ifeq ($(TARGET_NEEDS_32BIT_ABI),true)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
+else
+$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
+endif
 $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 
 # All components inherited here go to system_ext image
@@ -122,9 +126,13 @@ PRODUCT_PACKAGES += \
     android.hardware.audio@6.0-impl \
     android.hardware.bluetooth.audio-impl \
     audio.bluetooth.default \
+    audio.primary.erd3830 \
     audio.r_submix.default \
     audio.usb.default \
     main_abox.s5e3830
+
+$(call soong_config_set_bool,android_hardware_audio,run_64bit,true)
+$(call soong_config_set,exynos_audio,proxy_header,//$(COMMON_PATH):audio_proxy_headers)
 
 PRODUCT_COPY_FILES += \
     $(COMMON_PATH)/configs/audio/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml
@@ -332,4 +340,6 @@ PRODUCT_SOONG_NAMESPACES += \
     hardware/samsung_slsi-linaro/exynos \
     hardware/samsung_slsi-linaro/exynos/cpboot_v3 \
     hardware/samsung_slsi-linaro/exynos/gralloc/gralloc4 \
+    hardware/samsung_slsi-linaro/exynos/libaudio/audiohal_comv1 \
+    hardware/samsung_slsi-linaro/exynos/libaudio/audiohal_comv1/proxy \
     hardware/samsung_slsi-linaro/graphics
