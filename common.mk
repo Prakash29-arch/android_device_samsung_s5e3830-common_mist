@@ -224,7 +224,6 @@ PRODUCT_PACKAGES += \
     main_abox.s5e3830
 
 $(call soong_config_set_bool,android_hardware_audio,run_64bit,true)
-$(call soong_config_set,exynos_audio,proxy_header,//$(COMMON_PATH):audio_proxy_headers)
 $(call soong_config_set_bool,exynos_audio,use_sec_audio_dynamic_nrec,true)
 
 PRODUCT_COPY_FILES += \
@@ -440,6 +439,4 @@ PRODUCT_SOONG_NAMESPACES += \
     hardware/samsung_slsi-linaro/exynos \
     hardware/samsung_slsi-linaro/exynos/cpboot_v3 \
     hardware/samsung_slsi-linaro/exynos/gralloc/gralloc4 \
-    hardware/samsung_slsi-linaro/exynos/libaudio/audiohal_comv1 \
-    hardware/samsung_slsi-linaro/exynos/libaudio/audiohal_comv1/proxy \
     hardware/samsung_slsi-linaro/graphics
