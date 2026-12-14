@@ -1,7 +1,7 @@
 From 0fb97fc973035ddaa5ebd698b364ba8ede14b433 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 19:44:35 +0000
-Subject: [PATCH 4/5] SystemUI: skip face auth while in pocket
+Subject: [PATCH 2/2] SystemUI: skip face auth while in pocket
 
 face auth keeps running in a pocket, fails and brings the bouncer up.
 

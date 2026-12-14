@@ -1,7 +1,7 @@
 From 249316664d3c73f649c488f349a55ef5a8203ac3 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 19:44:27 +0000
-Subject: [PATCH 3/5] base: port the crdroid pocket lock
+Subject: [PATCH 1/2] base: port the crdroid pocket lock
 
 the previous pocket protection guessed the pocket state on its own after
 each wake up and missed it when the sensor kept its last reading.

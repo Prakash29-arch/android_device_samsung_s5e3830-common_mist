@@ -1,7 +1,7 @@
 From ecd99aad93c555a1ea4ec347ef30a642c7e13b62 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 19:44:36 +0000
-Subject: [PATCH 1/2] settings: add a pocket detection switch to display
+Subject: [PATCH 1/1] settings: add a pocket detection switch to display
 
 the pocket service reads pocket_judge from system settings and has no
 ui. add a switch under display, off by default like crdroid, with the
