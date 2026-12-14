@@ -54,12 +54,12 @@ PRODUCT_COPY_FILES += \
 
 # Audio - Effects - Dolby
 PRODUCT_PACKAGES += \
-    SamsungDAP
+    SamsungDAP.s5e3830
 
 # Audio - Effects - SoundBooster
 PRODUCT_PACKAGES += \
-    libsamsungSoundbooster_plus \
-    SoundBoosterStage
+    libsamsungSoundbooster_plus.s5e3830 \
+    SoundBoosterStage.s5e3830
 
 # Init
 PRODUCT_PACKAGES += \
