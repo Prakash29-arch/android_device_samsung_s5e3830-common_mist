@@ -1,7 +1,7 @@
-From fde3866f89146bcce1046a39098d9f12cd8a1581 Mon Sep 17 00:00:00 2001
+From 1309806250f8bdc562cf55df84b7313de27da456 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 16:52:22 +0000
-Subject: [PATCH 1/1] exynos: use the bundled kernel headers instead of
+Subject: [PATCH 1/2] exynos: use the bundled kernel headers instead of
  device_kernel_headers
 
 inline kernel builds swap device_kernel_headers for the raw headers
@@ -52,5 +52,5 @@ index 2ad884a..2dc1954 100644
  
      include_dirs: ["hardware/samsung_slsi-linaro/exynos/include"],
 -- 
-2.43.0
+2.56.0
 
