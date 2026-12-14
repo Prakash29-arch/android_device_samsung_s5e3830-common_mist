@@ -61,6 +61,10 @@ PRODUCT_PACKAGES += \
     libsamsungSoundbooster_plus.s5e3830 \
     SoundBoosterStage.s5e3830
 
+# Camera
+PRODUCT_PACKAGES += \
+    libcamera_provider_shim
+
 # Init
 PRODUCT_PACKAGES += \
     init.s5e3830-common.rc \
