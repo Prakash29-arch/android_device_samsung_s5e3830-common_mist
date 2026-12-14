@@ -1,0 +1,22 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+android_app {
+    name: "SoundBoosterStage.s5e3830",
+    srcs: ["src/**/*.java"],
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    platform_apis: true,
+    required: ["privapp-permissions-soundbooster-stage.s5e3830.xml"],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-soundbooster-stage.s5e3830.xml",
+    src: "privapp-permissions-soundbooster-stage.xml",
+    filename: "privapp-permissions-soundbooster-stage.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
