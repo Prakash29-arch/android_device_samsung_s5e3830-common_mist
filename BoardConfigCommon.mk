@@ -33,7 +33,7 @@ TARGET_FS_CONFIG_GEN := $(COMMON_PATH)/configs/config.fs
 # Boot image
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_KERNEL_PAGESIZE := 2048
-BOARD_RAMDISK_USE_LZ4 := true
+BOARD_RAMDISK_USE_LZ4 ?= true
 
 # DTBO
 BOARD_KERNEL_SEPARATED_DTBO := true
@@ -59,7 +59,7 @@ TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
 
 # Graphics
-TARGET_USES_VULKAN := true
+TARGET_USES_VULKAN := false
 TARGET_BOARD_KERNEL_HEADERS := hardware/samsung_slsi-linaro/exynos/kernel-5.10-headers/kernel-headers
 $(call soong_config_set,libacryl,target_soc_base,exynos3830)
 $(call soong_config_set,libacryl,default_scaler,mscl_3830)

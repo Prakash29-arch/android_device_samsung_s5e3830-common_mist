@@ -1,0 +1,2961 @@
+From 249316664d3c73f649c488f349a55ef5a8203ac3 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 19:44:27 +0000
+Subject: [PATCH 1/2] base: port the crdroid pocket lock
+
+the previous pocket protection guessed the pocket state on its own after
+each wake up and missed it when the sensor kept its last reading.
+
+take the crdroid pocket service as is: it follows proximity and light
+while the screen is off, keeps keys away and shows the pocket lock over
+the keyguard, a long power press hides it. its secure overlay type is
+made untouchable by DisplayPolicy, so the lock uses a system error
+window instead to really swallow touches. pocket_judge in system
+settings enables it.
+
+prebuilt google apps bake in private framework ids, so what it adds to
+framework-res is prefixed zz_ to sort last and leave those in place.
+---
+ .../android/app/SystemServiceRegistry.java    |  14 +
+ core/java/android/content/Context.java        |  10 +
+ core/java/android/pocket/IPocketCallback.aidl |  24 +
+ core/java/android/pocket/IPocketService.aidl  |  43 +
+ core/java/android/pocket/PocketConstants.java |  19 +
+ core/java/android/pocket/PocketManager.java   | 238 +++++
+ core/java/android/provider/Settings.java      |   8 +
+ .../drawable/zz_pocket_mode_illustration.xml  |  19 +
+ core/res/res/layout/zz_pocket_lock_view.xml   |  82 ++
+ core/res/res/values-ar-rSA/pocket_strings.xml |  13 +
+ core/res/res/values-az-rAZ/pocket_strings.xml |  13 +
+ core/res/res/values-be-rBY/pocket_strings.xml |  13 +
+ core/res/res/values-bg-rBG/pocket_strings.xml |  13 +
+ core/res/res/values-ca-rES/pocket_strings.xml |  13 +
+ core/res/res/values-cs-rCZ/pocket_strings.xml |  13 +
+ core/res/res/values-de-rDE/pocket_strings.xml |  13 +
+ core/res/res/values-el-rGR/pocket_strings.xml |  13 +
+ core/res/res/values-es-rES/pocket_strings.xml |  13 +
+ core/res/res/values-et-rEE/pocket_strings.xml |  13 +
+ core/res/res/values-fa-rIR/pocket_strings.xml |  13 +
+ core/res/res/values-fi-rFI/pocket_strings.xml |  13 +
+ core/res/res/values-fr-rFR/pocket_strings.xml |  13 +
+ core/res/res/values-hu-rHU/pocket_strings.xml |  13 +
+ core/res/res/values-in-rID/pocket_strings.xml |  13 +
+ core/res/res/values-it-rIT/pocket_strings.xml |  13 +
+ core/res/res/values-iw-rIL/pocket_strings.xml |  13 +
+ core/res/res/values-ja-rJP/pocket_strings.xml |  13 +
+ core/res/res/values-ko-rKR/pocket_strings.xml |  13 +
+ core/res/res/values-ku-rTR/pocket_strings.xml |  13 +
+ core/res/res/values-nl-rNL/pocket_strings.xml |  13 +
+ core/res/res/values-pl-rPL/pocket_strings.xml |  13 +
+ core/res/res/values-pt-rBR/pocket_strings.xml |  13 +
+ core/res/res/values-pt-rPT/pocket_strings.xml |  13 +
+ core/res/res/values-ro-rRO/pocket_strings.xml |  13 +
+ core/res/res/values-ru-rRU/pocket_strings.xml |  13 +
+ .../res/res/values-sat-rIN/pocket_strings.xml |  13 +
+ core/res/res/values-sk-rSK/pocket_strings.xml |  13 +
+ core/res/res/values-tr-rTR/pocket_strings.xml |  13 +
+ core/res/res/values-uk-rUA/pocket_strings.xml |  13 +
+ core/res/res/values-vi-rVN/pocket_strings.xml |  13 +
+ core/res/res/values-zh-rCN/pocket_strings.xml |  13 +
+ core/res/res/values-zh-rTW/pocket_strings.xml |  13 +
+ core/res/res/values/custom_symbols.xml        |  13 +
+ core/res/res/values/pocket_config.xml         |  20 +
+ core/res/res/values/pocket_dimens.xml         |  19 +
+ core/res/res/values/pocket_strings.xml        |  13 +
+ core/res/res/values/pocket_styles.xml         |  26 +
+ .../server/pocket/PocketBridgeService.java    | 184 ++++
+ .../android/server/pocket/PocketService.java  | 917 ++++++++++++++++++
+ .../server/policy/PhoneWindowManager.java     | 125 +++
+ .../server/policy/pocket/PocketLock.java      | 195 ++++
+ .../java/com/android/server/SystemServer.java |  16 +
+ 52 files changed, 2414 insertions(+)
+ create mode 100644 core/java/android/pocket/IPocketCallback.aidl
+ create mode 100644 core/java/android/pocket/IPocketService.aidl
+ create mode 100644 core/java/android/pocket/PocketConstants.java
+ create mode 100644 core/java/android/pocket/PocketManager.java
+ create mode 100644 core/res/res/drawable/zz_pocket_mode_illustration.xml
+ create mode 100644 core/res/res/layout/zz_pocket_lock_view.xml
+ create mode 100644 core/res/res/values-ar-rSA/pocket_strings.xml
+ create mode 100644 core/res/res/values-az-rAZ/pocket_strings.xml
+ create mode 100644 core/res/res/values-be-rBY/pocket_strings.xml
+ create mode 100644 core/res/res/values-bg-rBG/pocket_strings.xml
+ create mode 100644 core/res/res/values-ca-rES/pocket_strings.xml
+ create mode 100644 core/res/res/values-cs-rCZ/pocket_strings.xml
+ create mode 100644 core/res/res/values-de-rDE/pocket_strings.xml
+ create mode 100644 core/res/res/values-el-rGR/pocket_strings.xml
+ create mode 100644 core/res/res/values-es-rES/pocket_strings.xml
+ create mode 100644 core/res/res/values-et-rEE/pocket_strings.xml
+ create mode 100644 core/res/res/values-fa-rIR/pocket_strings.xml
+ create mode 100644 core/res/res/values-fi-rFI/pocket_strings.xml
+ create mode 100644 core/res/res/values-fr-rFR/pocket_strings.xml
+ create mode 100644 core/res/res/values-hu-rHU/pocket_strings.xml
+ create mode 100644 core/res/res/values-in-rID/pocket_strings.xml
+ create mode 100644 core/res/res/values-it-rIT/pocket_strings.xml
+ create mode 100644 core/res/res/values-iw-rIL/pocket_strings.xml
+ create mode 100644 core/res/res/values-ja-rJP/pocket_strings.xml
+ create mode 100644 core/res/res/values-ko-rKR/pocket_strings.xml
+ create mode 100644 core/res/res/values-ku-rTR/pocket_strings.xml
+ create mode 100644 core/res/res/values-nl-rNL/pocket_strings.xml
+ create mode 100644 core/res/res/values-pl-rPL/pocket_strings.xml
+ create mode 100644 core/res/res/values-pt-rBR/pocket_strings.xml
+ create mode 100644 core/res/res/values-pt-rPT/pocket_strings.xml
+ create mode 100644 core/res/res/values-ro-rRO/pocket_strings.xml
+ create mode 100644 core/res/res/values-ru-rRU/pocket_strings.xml
+ create mode 100644 core/res/res/values-sat-rIN/pocket_strings.xml
+ create mode 100644 core/res/res/values-sk-rSK/pocket_strings.xml
+ create mode 100644 core/res/res/values-tr-rTR/pocket_strings.xml
+ create mode 100644 core/res/res/values-uk-rUA/pocket_strings.xml
+ create mode 100644 core/res/res/values-vi-rVN/pocket_strings.xml
+ create mode 100644 core/res/res/values-zh-rCN/pocket_strings.xml
+ create mode 100644 core/res/res/values-zh-rTW/pocket_strings.xml
+ create mode 100644 core/res/res/values/pocket_config.xml
+ create mode 100644 core/res/res/values/pocket_dimens.xml
+ create mode 100644 core/res/res/values/pocket_strings.xml
+ create mode 100644 core/res/res/values/pocket_styles.xml
+ create mode 100644 services/core/java/com/android/server/pocket/PocketBridgeService.java
+ create mode 100644 services/core/java/com/android/server/pocket/PocketService.java
+ create mode 100644 services/core/java/com/android/server/policy/pocket/PocketLock.java
+
+diff --git a/core/java/android/app/SystemServiceRegistry.java b/core/java/android/app/SystemServiceRegistry.java
+index cc0e7b5cb7fa..e6b27bfe9af7 100644
+--- a/core/java/android/app/SystemServiceRegistry.java
++++ b/core/java/android/app/SystemServiceRegistry.java
+@@ -253,6 +253,8 @@ import android.permission.LegacyPermissionManager;
+ import android.permission.PermissionCheckerManager;
+ import android.permission.PermissionControllerManager;
+ import android.permission.PermissionManager;
++import android.pocket.IPocketService;
++import android.pocket.PocketManager;
+ import android.print.IPrintManager;
+ import android.print.PrintManager;
+ import android.provider.E2eeContactKeysManager;
+@@ -1232,6 +1234,18 @@ public final class SystemServiceRegistry {
+                     }
+                 });
+ 
++        registerService(Context.POCKET_SERVICE, PocketManager.class,
++                new CachedServiceFetcher<PocketManager>() {
++                    @Override
++                    public PocketManager createService(ContextImpl ctx) {
++                        if (!ctx.getResources().getBoolean(R.bool.zz_config_pocketModeSupported)) {
++                            return null;
++                        }
++                        IBinder binder = ServiceManager.getService(Context.POCKET_SERVICE);
++                        IPocketService service = IPocketService.Stub.asInterface(binder);
++                        return new PocketManager(ctx.getOuterContext(), service);
++                    }});
++
+         registerService(Context.TV_INTERACTIVE_APP_SERVICE, TvInteractiveAppManager.class,
+                 new CachedServiceFetcher<TvInteractiveAppManager>() {
+             @Override
+diff --git a/core/java/android/content/Context.java b/core/java/android/content/Context.java
+index f0bd86d90e1b..fa62af048550 100644
+--- a/core/java/android/content/Context.java
++++ b/core/java/android/content/Context.java
+@@ -7017,6 +7017,16 @@ public abstract class Context {
+      */
+     public static final String DISPLAY_HASH_SERVICE = "display_hash";
+ 
++    /**
++     * Use with {@link #getSystemService} to retrieve a
++     * {@link android.os.PocketManager} for accessing and listening to device pocket state.
++     *
++     * @hide
++     * @see #getSystemService
++     * @see android.os.PocketManager
++     */
++    public static final String POCKET_SERVICE = "pocket";
++
+     /**
+      * Use with {@link #getSystemService(String)} to retrieve a
+      * {@link android.app.LocaleManager}.
+diff --git a/core/java/android/pocket/IPocketCallback.aidl b/core/java/android/pocket/IPocketCallback.aidl
+new file mode 100644
+index 000000000000..53e5412f89be
+--- /dev/null
++++ b/core/java/android/pocket/IPocketCallback.aidl
+@@ -0,0 +1,24 @@
++/**
++ * Copyright (C) 2016 The ParanoidAndroid Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package android.pocket;
++
++/** @hide */
++interface IPocketCallback {
++
++    // notify when pocket state changes.
++    void onStateChanged(boolean isDeviceInPocket, int reason);
++
++}
+\ No newline at end of file
+diff --git a/core/java/android/pocket/IPocketService.aidl b/core/java/android/pocket/IPocketService.aidl
+new file mode 100644
+index 000000000000..783465774207
+--- /dev/null
++++ b/core/java/android/pocket/IPocketService.aidl
+@@ -0,0 +1,43 @@
++/**
++ * Copyright (C) 2016 The ParanoidAndroid Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package android.pocket;
++
++import android.pocket.IPocketCallback;
++
++/** @hide */
++interface IPocketService {
++
++    // add callback to get notified about pocket state.
++    void addCallback(IPocketCallback callback);
++
++    // remove callback and stop getting notified about pocket state.
++    void removeCallback(IPocketCallback callback);
++
++    // notify pocket service about intercative state changed.
++    // @see com.android.policy.PhoneWindowManager
++    void onInteractiveChanged(boolean interactive);
++
++    // external processes can request changing listening state.
++    void setListeningExternal(boolean listen);
++
++    // check if device is in pocket.
++    boolean isDeviceInPocket();
++
++    // Custom methods
++    void setPocketLockVisible(boolean visible);
++    boolean isPocketLockVisible();
++
++}
+\ No newline at end of file
+diff --git a/core/java/android/pocket/PocketConstants.java b/core/java/android/pocket/PocketConstants.java
+new file mode 100644
+index 000000000000..70aa74a7f2a6
+--- /dev/null
++++ b/core/java/android/pocket/PocketConstants.java
+@@ -0,0 +1,19 @@
++package android.pocket;
++
++/**
++ * This class contains global pocket setup constants.
++ * @author Carlo Savignano
++ * @hide
++ */
++
++public class PocketConstants {
++
++    public static final boolean DEBUG = false;
++    public static final boolean DEBUG_SPEW = false;
++
++    /**
++     * Whether to use proximity sensor to evaluate pocket state.
++     */
++    public static final boolean ENABLE_PROXIMITY_JUDGE = true;
++
++}
+diff --git a/core/java/android/pocket/PocketManager.java b/core/java/android/pocket/PocketManager.java
+new file mode 100644
+index 000000000000..363e28ca0e08
+--- /dev/null
++++ b/core/java/android/pocket/PocketManager.java
+@@ -0,0 +1,238 @@
++/**
++ * Copyright (C) 2016 The ParanoidAndroid Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package android.pocket;
++
++import android.content.Context;
++import android.os.Handler;
++import android.os.Looper;
++import android.os.PowerManager;
++import android.os.RemoteException;
++import android.os.SystemClock;
++import android.telecom.TelecomManager;
++import android.text.format.DateUtils;
++import android.util.Log;
++import android.util.Slog;
++
++/**
++ * A class that coordinates listening for pocket state.
++ * <p>
++ * Use {@link android.content.Context#getSystemService(java.lang.String)}
++ * with argument {@link android.content.Context#POCKET_SERVICE} to get
++ * an instance of this class.
++ *
++ * Usage: import and create a final {@link IPocketCallback.Stub()} and implement your logic in
++ * {@link IPocketCallback#onStateChanged(boolean, int)}. Then add your callback to the pocket manager
++ *
++ * // define a final callback
++ * private final IPocketCallback mCallback = new IPocketCallback.Stub() {
++ *
++ *     @Override
++ *     public void onStateChanged(boolean isDeviceInPocket, int reason) {
++ *         // Your method to handle logic outside of this callback, ideally with a handler
++ *         // posting on UI Thread for view hierarchy operations or with its own background thread.
++ *         handlePocketStateChanged(isDeviceInPocket, reason);
++ *     }
++ *
++ * }
++ *
++ * // add callback to pocket manager
++ * private void addCallback() {
++ *     PocketManager manager = (PocketManager) context.getSystemService(Context.POCKET_SERVICE);
++ *     manager.addCallback(mCallback);
++ * }
++ *
++ * @author Carlo Savignano
++ * @hide
++ */
++public class PocketManager {
++
++    private static final String TAG = PocketManager.class.getSimpleName();
++    static final boolean DEBUG = false;
++
++    /**
++     * Whether {@link IPocketCallback#onStateChanged(boolean, int)}
++     * was fired because of the sensor.
++     * @see PocketService#handleDispatchCallbacks()
++     */
++    public static final int REASON_SENSOR = 0;
++
++    /**
++     * Whether {@link IPocketCallback#onStateChanged(boolean, int)}
++     * was fired because of an error while accessing service.
++     * @see #addCallback(IPocketCallback)
++     * @see #removeCallback(IPocketCallback)
++     */
++    public static final int REASON_ERROR = 1;
++
++    /**
++     * Whether {@link IPocketCallback#onStateChanged(boolean, int)}
++     * was fired because of a needed reset.
++     * @see PocketService#binderDied()
++     */
++    public static final int REASON_RESET = 2;
++
++    private final Context mContext;
++    private final IPocketService mService;
++    private final PowerManager mPowerManager;
++    private final TelecomManager mTelecomManager;
++    private final Handler mHandler;
++    private boolean mPocketViewTimerActive;
++
++    public PocketManager(Context context, IPocketService service) {
++        mContext = context;
++        mService = service;
++        if (mService == null) {
++            Slog.v(TAG, "PocketService was null");
++        }
++        mPowerManager = (PowerManager) mContext.getSystemService(Context.POWER_SERVICE);
++        mTelecomManager = (TelecomManager) mContext.getSystemService(Context.TELECOM_SERVICE);
++        mHandler = new Handler(Looper.getMainLooper());
++    }
++
++    /**
++     * Add pocket state callback.
++     * @see PocketService#handleRemoveCallback(IPocketCallback)
++     */
++    public void addCallback(final IPocketCallback callback) {
++        if (mService != null) try {
++            mService.addCallback(callback);
++        } catch (RemoteException e1) {
++            Log.w(TAG, "Remote exception in addCallback: ", e1);
++            if (callback != null){
++                try {
++                    callback.onStateChanged(false, REASON_ERROR);
++                } catch (RemoteException e2) {
++                    Log.w(TAG, "Remote exception in callback.onPocketStateChanged: ", e2);
++                }
++            }
++        }
++    }
++
++    /**
++     * Remove pocket state callback.
++     * @see PocketService#handleAddCallback(IPocketCallback)
++     */
++    public void removeCallback(final IPocketCallback callback) {
++        if (mService != null) try {
++            mService.removeCallback(callback);
++        } catch (RemoteException e1) {
++            Log.w(TAG, "Remote exception in removeCallback: ", e1);
++            if (callback != null){
++                try {
++                    callback.onStateChanged(false, REASON_ERROR);
++                } catch (RemoteException e2) {
++                    Log.w(TAG, "Remote exception in callback.onPocketStateChanged: ", e2);
++                }
++            }
++        }
++    }
++
++    /**
++     * Notify service about device interactive state changed.
++     * {@link PhoneWindowManager#startedWakingUp()}
++     * {@link PhoneWindowManager#startedGoingToSleep(int)}
++     */
++    public void onInteractiveChanged(boolean interactive) {
++        boolean isPocketViewShowing = (interactive && isDeviceInPocket());
++        synchronized (mPocketLockTimeout) {
++            if (mPocketViewTimerActive != isPocketViewShowing) {
++                if (isPocketViewShowing) {
++                    if (DEBUG) Log.v(TAG, "Setting pocket timer");
++                    mHandler.removeCallbacks(mPocketLockTimeout); // remove any pending requests
++                    mHandler.postDelayed(mPocketLockTimeout, 3 * DateUtils.SECOND_IN_MILLIS);
++                    mPocketViewTimerActive = true;
++                } else {
++                    if (DEBUG) Log.v(TAG, "Clearing pocket timer");
++                    mHandler.removeCallbacks(mPocketLockTimeout);
++                    mPocketViewTimerActive = false;
++                }
++            }
++        }
++        if (mService != null) try {
++            mService.onInteractiveChanged(interactive);
++        } catch (RemoteException e) {
++            Log.w(TAG, "Remote exception in addCallback: ", e);
++        }
++    }
++
++    /**
++     * Request listening state change by, but not limited to, external process.
++     * @see PocketService#handleSetListeningExternal(boolean)
++     */
++    public void setListeningExternal(boolean listen) {
++        if (mService != null) try {
++            mService.setListeningExternal(listen);
++        } catch (RemoteException e) {
++            Log.w(TAG, "Remote exception in setListeningExternal: ", e);
++        }
++        // Clear timeout when user hides pocket lock with long press power.
++        if (mPocketViewTimerActive && !listen) {
++            if (DEBUG) Log.v(TAG, "Clearing pocket timer due to override");
++            mHandler.removeCallbacks(mPocketLockTimeout);
++            mPocketViewTimerActive = false;
++        }
++    }
++
++    /**
++     * Return whether device is in pocket.
++     * @see PocketService#isDeviceInPocket()
++     * @return
++     */
++    public boolean isDeviceInPocket() {
++        if (mService != null) try {
++            return mService.isDeviceInPocket();
++        } catch (RemoteException e) {
++            Log.w(TAG, "Remote exception in isDeviceInPocket: ", e);
++        }
++        return false;
++    }
++
++    class PocketLockTimeout implements Runnable {
++        @Override
++        public void run() {
++            if (!mTelecomManager.isInCall())
++                mPowerManager.goToSleep(SystemClock.uptimeMillis());
++            mPocketViewTimerActive = false;
++        }
++    }
++
++    /** Custom methods **/
++
++    public void setPocketLockVisible(boolean visible) {
++        if (!visible){
++            if (DEBUG) Log.v(TAG, "Clearing pocket timer");
++            mHandler.removeCallbacks(mPocketLockTimeout);
++            mPocketViewTimerActive = false;
++        }
++        if (mService != null) try {
++            mService.setPocketLockVisible(visible);
++        } catch (RemoteException e) {
++            Log.w(TAG, "Remote exception in setPocketLockVisible: ", e);
++        }
++    }
++
++    public boolean isPocketLockVisible() {
++        if (mService != null) try {
++            return mService.isPocketLockVisible();
++        } catch (RemoteException e) {
++            Log.w(TAG, "Remote exception in isPocketLockVisible: ", e);
++        }
++        return false;
++    }
++
++    private PocketLockTimeout mPocketLockTimeout = new PocketLockTimeout();
++
++}
+diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
+index 6c064757f282..98fd3a09b7ec 100644
+--- a/core/java/android/provider/Settings.java
++++ b/core/java/android/provider/Settings.java
+@@ -5539,6 +5539,14 @@ public final class Settings {
+         @Readable
+         public static final String SCREEN_OFF_TIMEOUT = "screen_off_timeout";
+ 
++        /**
++         * Whether allowing pocket service to register sensors and dispatch informations.
++         *   0 = disabled
++         *   1 = enabled
++         * @hide
++         */
++        public static final String POCKET_JUDGE = "pocket_judge";
++
+         /**
+          * The screen backlight brightness between 1 (minimum) and 255 (maximum).
+          *
+diff --git a/core/res/res/drawable/zz_pocket_mode_illustration.xml b/core/res/res/drawable/zz_pocket_mode_illustration.xml
+new file mode 100644
+index 000000000000..3b55a10cbaf6
+--- /dev/null
++++ b/core/res/res/drawable/zz_pocket_mode_illustration.xml
+@@ -0,0 +1,19 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2024 Paranoid Android
++     SPDX-License-Identifier: Apache-2.0
++-->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="950dp"
++    android:height="1900dp"
++    android:viewportWidth="950"
++    android:viewportHeight="1900">
++    <path
++        android:fillColor="#7C8287"
++        android:fillType="evenOdd"
++        android:pathData="M933 506.1V164c0-44.2-35.8-80-80-80H97c-44.2 0-80 35.8-80 80v1573c0 44.2 35.8 80 80 80h756c44.2 0 80-35.8 80-80V930.9c9.5-0.7 17-8.7 17-18.4v-160c0-9.7-7.5-17.7-17-18.4V607.9c9.5-0.7 17-8.7 17-18.4v-65c0-9.7-7.5-17.7-17-18.4zM853 104H97c-33.1 0-60 26.9-60 60v1573c0 33.1 26.9 60 60 60h756c33.1 0 60-26.9 60-60V164c0-33.1-26.9-60-60-60z" />
++    <path
++        android:fillAlpha="0.5"
++        android:fillColor="#92D5EC"
++        android:pathData="M0 163c0-52.5 42.5-95 95-95h760c52.5 0 95 42.5 95 95v258H0V163z" />
++</vector>
+diff --git a/core/res/res/layout/zz_pocket_lock_view.xml b/core/res/res/layout/zz_pocket_lock_view.xml
+new file mode 100644
+index 000000000000..4bf0c7f70501
+--- /dev/null
++++ b/core/res/res/layout/zz_pocket_lock_view.xml
+@@ -0,0 +1,82 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2021 Wave-OS
++     SPDX-FileCopyrightText: 2024 Paranoid Android
++     SPDX-License-Identifier: Apache-2.0
++-->
++<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/zz_pocket_mode_container"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:visibility="gone">
++
++    <View
++        android:id="@+id/zz_background_overlay"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:background="@android:color/black" />
++
++    <LinearLayout
++        android:id="@+id/zz_pocket_mode_content"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:gravity="center"
++        android:orientation="vertical">
++
++        <TextView
++            android:id="@+id/zz_pocket_mode_title"
++            style="@style/zz_PocketModeTitle"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginHorizontal="@dimen/zz_pocket_mode_title_margin_horizontal"
++            android:gravity="center_horizontal"
++            android:text="@string/zz_pocket_mode_title" />
++
++        <ImageView
++            android:id="@+id/zz_pocket_mode_illustration"
++            android:layout_width="@dimen/zz_pocket_mode_illustration_width"
++            android:layout_height="@dimen/zz_pocket_mode_illustration_height"
++            android:layout_marginTop="@dimen/zz_pocket_mode_illustration_margin_top"
++            android:contentDescription="@string/zz_pocket_mode_illustration_description"
++            android:src="@drawable/zz_pocket_mode_illustration" />
++
++        <LinearLayout
++            android:id="@+id/zz_pocket_mode_instructions_container"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginHorizontal="@dimen/zz_pocket_mode_instructions_container_margin_horizontal"
++            android:layout_marginTop="@dimen/zz_pocket_mode_instructions_container_margin_top"
++            android:orientation="vertical">
++
++            <TextView
++                android:id="@+id/zz_pocket_mode_instructions_title"
++                style="@style/zz_PocketModeInstructionsTitle"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:text="@string/zz_pocket_mode_instructions_header" />
++
++            <LinearLayout
++                android:id="@+id/zz_pocket_mode_instructions_steps"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="@dimen/zz_pocket_mode_instructions_steps_margin_top"
++                android:orientation="vertical">
++
++                <TextView
++                    android:id="@+id/zz_pocket_mode_instruction_step1"
++                    style="@style/zz_PocketModeInstructionStep"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:text="@string/zz_pocket_mode_instruction_step1" />
++
++                <TextView
++                    android:id="@+id/zz_pocket_mode_instruction_step2"
++                    style="@style/zz_PocketModeInstructionStep"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="@dimen/zz_pocket_mode_instructions_step_margin_top"
++                    android:text="@string/zz_pocket_mode_instruction_step2" />
++            </LinearLayout>
++        </LinearLayout>
++    </LinearLayout>
++</RelativeLayout>
+diff --git a/core/res/res/values-ar-rSA/pocket_strings.xml b/core/res/res/values-ar-rSA/pocket_strings.xml
+new file mode 100644
+index 000000000000..4ae87356a752
+--- /dev/null
++++ b/core/res/res/values-ar-rSA/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">وضع الجيب نشط</string>
++    <string name="zz_pocket_mode_illustration_description">رسم توضيحي للهاتف في الجيب</string>
++    <string name="zz_pocket_mode_instructions_header">لاستخدام هاتفك:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. تأكد من أن المنطقة الزرقاء (جهاز استشعار القرب) الموضحة أعلاه خالية من التراب أو الغبار.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. اضغط مع الاستمرار على زر الطاقة للخروج من وضع الجيب.</string>
++</resources>
+diff --git a/core/res/res/values-az-rAZ/pocket_strings.xml b/core/res/res/values-az-rAZ/pocket_strings.xml
+new file mode 100644
+index 000000000000..41f93c3ba37c
+--- /dev/null
++++ b/core/res/res/values-az-rAZ/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">Telefonunu istifadə et:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++</resources>
+diff --git a/core/res/res/values-be-rBY/pocket_strings.xml b/core/res/res/values-be-rBY/pocket_strings.xml
+new file mode 100644
+index 000000000000..aeb8b7b631da
+--- /dev/null
++++ b/core/res/res/values-be-rBY/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Рэжым \"У кішэні\" уключаны</string>
++    <string name="zz_pocket_mode_illustration_description">Ілюстрацыя тэлефона ў кішэні</string>
++    <string name="zz_pocket_mode_instructions_header">Для выкарыстання тэлефона:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Пераканайцеся, што сіняя вобласць (датчык набліжэння), паказаная вышэй, не мае перашкод і не мае бруду або пылу.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Каб выйсці з кішэннага рэжыму, націсніце і ўтрымлівайце кнопку сілкавання.</string>
++</resources>
+diff --git a/core/res/res/values-bg-rBG/pocket_strings.xml b/core/res/res/values-bg-rBG/pocket_strings.xml
+new file mode 100644
+index 000000000000..14cd0157e228
+--- /dev/null
++++ b/core/res/res/values-bg-rBG/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Джобен режим е активен</string>
++    <string name="zz_pocket_mode_illustration_description">Илюстрация на телефон в джоб</string>
++    <string name="zz_pocket_mode_instructions_header">За да използвате телефона:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Осигури синята зона (сензор за близост) показан горе не е блокиран и не е в близост до кал и прах.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Натисни и задържи копчето за захранване да излезеш от джобния режим.</string>
++</resources>
+diff --git a/core/res/res/values-ca-rES/pocket_strings.xml b/core/res/res/values-ca-rES/pocket_strings.xml
+new file mode 100644
+index 000000000000..f3c86eefe656
+--- /dev/null
++++ b/core/res/res/values-ca-rES/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">Per a utilitzar el vostre telèfon:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++</resources>
+diff --git a/core/res/res/values-cs-rCZ/pocket_strings.xml b/core/res/res/values-cs-rCZ/pocket_strings.xml
+new file mode 100644
+index 000000000000..f6c00bd48f08
+--- /dev/null
++++ b/core/res/res/values-cs-rCZ/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Režim v kapse je aktivní</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustrace telefonu v kapse</string>
++    <string name="zz_pocket_mode_instructions_header">Pro použití telefonu:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ujistěte se, že modrá plocha (senzor přiblížení) zobrazená výše je nepřekrytá a prostá nečistot nebo prachu.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Chcete-li ukončit režim v kapse, stiskněte a podržte tlačítko napájení.</string>
++</resources>
+diff --git a/core/res/res/values-de-rDE/pocket_strings.xml b/core/res/res/values-de-rDE/pocket_strings.xml
+new file mode 100644
+index 000000000000..6f858d9ce4ab
+--- /dev/null
++++ b/core/res/res/values-de-rDE/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Taschenmodus aktiv</string>
++    <string name="zz_pocket_mode_illustration_description">Abbildung des Telefons in der Tasche</string>
++    <string name="zz_pocket_mode_instructions_header">Um das Gerät zu verwenden:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Dafür sorgen, dass der blau dargestellte Bereich (Näherungssensor) frei von Schmutz und Staub ist.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Ein-/Austaste gedrückt halten zum Beenden des Taschenmodus.</string>
++</resources>
+diff --git a/core/res/res/values-el-rGR/pocket_strings.xml b/core/res/res/values-el-rGR/pocket_strings.xml
+new file mode 100644
+index 000000000000..142f856515b7
+--- /dev/null
++++ b/core/res/res/values-el-rGR/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Η λειτουργία τσέπης είναι ενεργή</string>
++    <string name="zz_pocket_mode_illustration_description">Απεικόνιση του τηλεφώνου στην τσέπη</string>
++    <string name="zz_pocket_mode_instructions_header">Για να χρησιμοποιήσετε το τηλέφωνό σας:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Βεβαιωθείτε ότι η μπλε περιοχή (αισθητήρας εγγύτητας) που παρουσιάζεται παραπάνω είναι ανεμπόδιστη και απαλλαγμένη από βρωμιά ή σκόνη.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Πατήστε και κρατήστε πατημένο το κουμπί τροφοδοσίας για να βγείτε από τη λειτουργία τσέπης.</string>
++</resources>
+diff --git a/core/res/res/values-es-rES/pocket_strings.xml b/core/res/res/values-es-rES/pocket_strings.xml
+new file mode 100644
+index 000000000000..bcee2719ec68
+--- /dev/null
++++ b/core/res/res/values-es-rES/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Modo juego activado</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustración del teléfono en el bolsillo</string>
++    <string name="zz_pocket_mode_instructions_header">Para usar su teléfono:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Asegúrate de que el área azul (sensor de proximidad) mostrado abajo no está obstruido y se encuentra libre de polvo o suciedad.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Presiona y mantén el botón de encendido para salir del modo bolsillo.</string>
++</resources>
+diff --git a/core/res/res/values-et-rEE/pocket_strings.xml b/core/res/res/values-et-rEE/pocket_strings.xml
+new file mode 100644
+index 000000000000..27eb10385ecd
+--- /dev/null
++++ b/core/res/res/values-et-rEE/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Taskurežiim on sees</string>
++    <string name="zz_pocket_mode_illustration_description">Taskus oleva telefoni illustratsioon</string>
++    <string name="zz_pocket_mode_instructions_header">Telefoni kasutamiseks:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Kinnitage, et sinine ala (kauguse sensor), mis on näidatud üleval, on takistusteta ja vaba mustusest ja tolmust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Vajuta ja hoia toitenuppu, et väljuda tasku režiimist.</string>
++</resources>
+diff --git a/core/res/res/values-fa-rIR/pocket_strings.xml b/core/res/res/values-fa-rIR/pocket_strings.xml
+new file mode 100644
+index 000000000000..52985fe09d38
+--- /dev/null
++++ b/core/res/res/values-fa-rIR/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">حالت جیب فعال است</string>
++    <string name="zz_pocket_mode_illustration_description">تصویر گوشی در جیب</string>
++    <string name="zz_pocket_mode_instructions_header">برای استفاده از تلفن‌تان:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. مطمئن شوید که ناحیه آبی (حسگر مجاورت) نشان داده شده در بالا بدون مانع و عاری از خاک یا گرد و غبار است.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. دکمه پاور را فشار داده و نگه دارید تا از حالت جیبی خارج شوید.</string>
++</resources>
+diff --git a/core/res/res/values-fi-rFI/pocket_strings.xml b/core/res/res/values-fi-rFI/pocket_strings.xml
+new file mode 100644
+index 000000000000..3ede1e64a01b
+--- /dev/null
++++ b/core/res/res/values-fi-rFI/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">To use your phone:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++</resources>
+diff --git a/core/res/res/values-fr-rFR/pocket_strings.xml b/core/res/res/values-fr-rFR/pocket_strings.xml
+new file mode 100644
+index 000000000000..fc24b7aa47e3
+--- /dev/null
++++ b/core/res/res/values-fr-rFR/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Le mode poche est activé</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration d\'un téléphone dans une poche</string>
++    <string name="zz_pocket_mode_instructions_header">Pour utiliser votre téléphone :</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Assurez-vous que la zone bleue (capteur de proximité) indiquée ci-dessus est dégagée et exempte de saleté ou de poussière.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Appuyez et maintenez le bouton d\'alimentation pour sortir du mode poche.</string>
++</resources>
+diff --git a/core/res/res/values-hu-rHU/pocket_strings.xml b/core/res/res/values-hu-rHU/pocket_strings.xml
+new file mode 100644
+index 000000000000..218147aeaba6
+--- /dev/null
++++ b/core/res/res/values-hu-rHU/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">A Zsebmód aktív</string>
++    <string name="zz_pocket_mode_illustration_description">A zsebben lévő telefon illusztrációja</string>
++    <string name="zz_pocket_mode_instructions_header">A telefonja használatához:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Győződjön meg arról, hogy a közelségérzékelő kék területe nincs takarásban, ill. szennyeződés- és pormentes.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Tartsa lenyomva a bekapcsológombot a Zsebmódból való lkilépéshez.</string>
++</resources>
+diff --git a/core/res/res/values-in-rID/pocket_strings.xml b/core/res/res/values-in-rID/pocket_strings.xml
+new file mode 100644
+index 000000000000..f6089df0a438
+--- /dev/null
++++ b/core/res/res/values-in-rID/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Mode saku aktif</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustrasi telepon di saku</string>
++    <string name="zz_pocket_mode_instructions_header">Untuk mengaktifkan perangkat Anda:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Pastikan area hijau (sensor jarak) yang ditunjukkan di atas tidak terhalang dan bebas dari kotoran atau debu.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Tekan dan tahan tombol daya untuk keluar dari mode saku.</string>
++</resources>
+diff --git a/core/res/res/values-it-rIT/pocket_strings.xml b/core/res/res/values-it-rIT/pocket_strings.xml
+new file mode 100644
+index 000000000000..4766c8b823dd
+--- /dev/null
++++ b/core/res/res/values-it-rIT/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">La modalità tasca è attiva</string>
++    <string name="zz_pocket_mode_illustration_description">Illustrazione del telefono in tasca</string>
++    <string name="zz_pocket_mode_instructions_header">Per utilizzare il telefono:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Assicurarsi che l\'area blu (sensore di prossimità) mostrata sopra sia ostruita e libera da sporcizia o polvere.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Premere e tenere premuto il pulsante di accensione per uscire dalla modalità tasca.</string>
++</resources>
+diff --git a/core/res/res/values-iw-rIL/pocket_strings.xml b/core/res/res/values-iw-rIL/pocket_strings.xml
+new file mode 100644
+index 000000000000..35a885b41223
+--- /dev/null
++++ b/core/res/res/values-iw-rIL/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">מצב כיס מופעל</string>
++    <string name="zz_pocket_mode_illustration_description">תרשים של טלפון בכיס</string>
++    <string name="zz_pocket_mode_instructions_header">לשימוש בטלפון שלך:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. יש לוודא שהאזור הכחול (חיישן הקירבה) המוצג מעלה גלוי ואין עליו אבק או לכלוך.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. ליחצו והחזיקו את כפתור ההפעלה ליציאה ממצב כיס.</string>
++</resources>
+diff --git a/core/res/res/values-ja-rJP/pocket_strings.xml b/core/res/res/values-ja-rJP/pocket_strings.xml
+new file mode 100644
+index 000000000000..1f7da59feb22
+--- /dev/null
++++ b/core/res/res/values-ja-rJP/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">ポケットモードがアクティブです</string>
++    <string name="zz_pocket_mode_illustration_description">ポケットの中のスマートフォンのイラスト</string>
++    <string name="zz_pocket_mode_instructions_header">端末を使用するには</string>
++    <string name="zz_pocket_mode_instruction_step1">1. 上記の青色の領域 (近接センサー) が覆われておらず、汚れやほこりがないことを確認してください。</string>
++    <string name="zz_pocket_mode_instruction_step2">2. 電源ボタンを押したままにするとポケットモードを終了します。</string>
++</resources>
+diff --git a/core/res/res/values-ko-rKR/pocket_strings.xml b/core/res/res/values-ko-rKR/pocket_strings.xml
+new file mode 100644
+index 000000000000..1c8972056d17
+--- /dev/null
++++ b/core/res/res/values-ko-rKR/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">포켓 모드 사용 중</string>
++    <string name="zz_pocket_mode_illustration_description">주머니에 들어 있는 기기를 나타낸 그림</string>
++    <string name="zz_pocket_mode_instructions_header">기기를 사용하려면 다음 단계를 따르세요.</string>
++    <string name="zz_pocket_mode_instruction_step1">1. 파란색 영역(근접 센서)가 가려지거나 먼지, 흙이 묻지 않았는지 확인합니다.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. 전원 버튼을 길게 눌러 포켓 모드를 종료합니다.</string>
++</resources>
+diff --git a/core/res/res/values-ku-rTR/pocket_strings.xml b/core/res/res/values-ku-rTR/pocket_strings.xml
+new file mode 100644
+index 000000000000..f11505c2050c
+--- /dev/null
++++ b/core/res/res/values-ku-rTR/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">Ji bo ku têlefona xwe bikar bînin:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++</resources>
+diff --git a/core/res/res/values-nl-rNL/pocket_strings.xml b/core/res/res/values-nl-rNL/pocket_strings.xml
+new file mode 100644
+index 000000000000..4636920ea5c0
+--- /dev/null
++++ b/core/res/res/values-nl-rNL/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Pocket mode is aan</string>
++    <string name="zz_pocket_mode_illustration_description">Illustratie van de telefoon in zak</string>
++    <string name="zz_pocket_mode_instructions_header">Om je telefoon te gebruiken:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Zorg ervoor dat de blauwe oppervlakte (nabijheidssensor) hierboven onbelemmerd en vrij is van vuil of stof.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Houd de aan/uit-knop ingedrukt om de broekzak modus te sluiten.</string>
++</resources>
+diff --git a/core/res/res/values-pl-rPL/pocket_strings.xml b/core/res/res/values-pl-rPL/pocket_strings.xml
+new file mode 100644
+index 000000000000..c001a762f86c
+--- /dev/null
++++ b/core/res/res/values-pl-rPL/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Tryb kieszonkowy jest aktywny</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustracja telefonu w kieszeni</string>
++    <string name="zz_pocket_mode_instructions_header">Aby korzystać z telefonu:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Upewnij się, że niebieski obszar (czujnik zbliżeniowy) pokazany powyżej jest odsłonięty i wolny od brudu lub kurzu.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Naciśnij i przytrzymaj przycisk zasilania, aby wyjść z trybu kieszonkowego.</string>
++</resources>
+diff --git a/core/res/res/values-pt-rBR/pocket_strings.xml b/core/res/res/values-pt-rBR/pocket_strings.xml
+new file mode 100644
+index 000000000000..414d9fd2ebbc
+--- /dev/null
++++ b/core/res/res/values-pt-rBR/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Modo de bolso está ativo</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustração de telefone no bolso</string>
++    <string name="zz_pocket_mode_instructions_header">Para usar seu telefone:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Certifique-se de que a área azul (sensor de proximidade) mostrada acima esteja desobstruída e livre de sujeira ou poeira.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Pressione e segure o botão liga/desliga para sair do modo de bolso.</string>
++</resources>
+diff --git a/core/res/res/values-pt-rPT/pocket_strings.xml b/core/res/res/values-pt-rPT/pocket_strings.xml
+new file mode 100644
+index 000000000000..1bf0f0bb3bff
+--- /dev/null
++++ b/core/res/res/values-pt-rPT/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Modo de bolso está ativo</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustração do telefone no bolso</string>
++    <string name="zz_pocket_mode_instructions_header">Para utilizar o seu telefone:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Certifique-se de que a área azul (sensor de proximidade) mostrada acima está desobstruído e livre de terra ou pó.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Pressione e segure o botão de ligar/desligar para sair do modo bolso.</string>
++</resources>
+diff --git a/core/res/res/values-ro-rRO/pocket_strings.xml b/core/res/res/values-ro-rRO/pocket_strings.xml
+new file mode 100644
+index 000000000000..b295874a19c6
+--- /dev/null
++++ b/core/res/res/values-ro-rRO/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Modul de buzunar este activ</string>
++    <string name="zz_pocket_mode_illustration_description">Ilustrație de telefon în buzunar</string>
++    <string name="zz_pocket_mode_instructions_header">Pentru a folosi telefonul:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Asiguraţi-vă că zona albastră (senzorul de proximitate) de mai sus este neobstrucţionată şi fără noroi sau praf.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Apăsați și țineți apăsat butonul de pornire pentru a ieși din modul buzunar.</string>
++</resources>
+diff --git a/core/res/res/values-ru-rRU/pocket_strings.xml b/core/res/res/values-ru-rRU/pocket_strings.xml
+new file mode 100644
+index 000000000000..9eb51b5e3a74
+--- /dev/null
++++ b/core/res/res/values-ru-rRU/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Режим «В кармане» включен</string>
++    <string name="zz_pocket_mode_illustration_description">Иллюстрация телефона в кармане</string>
++    <string name="zz_pocket_mode_instructions_header">Для использования телефона:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Убедитесь, что синяя область (датчик приближения), показанная выше, не закрыт и не содержит грязи или пыли.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Нажмите и удерживайте кнопку питания, чтобы выйти из режима «В кармане».</string>
++</resources>
+diff --git a/core/res/res/values-sat-rIN/pocket_strings.xml b/core/res/res/values-sat-rIN/pocket_strings.xml
+new file mode 100644
+index 000000000000..3ede1e64a01b
+--- /dev/null
++++ b/core/res/res/values-sat-rIN/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">To use your phone:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++</resources>
+diff --git a/core/res/res/values-sk-rSK/pocket_strings.xml b/core/res/res/values-sk-rSK/pocket_strings.xml
+new file mode 100644
+index 000000000000..bdee89703385
+--- /dev/null
++++ b/core/res/res/values-sk-rSK/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Režim detekcie nosenia vo vrecku je aktívny</string>
++    <string name="zz_pocket_mode_illustration_description">Znázornenie režimu detekcie nosenia vo vrecku</string>
++    <string name="zz_pocket_mode_instructions_header">Ak chcete používať telefón:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Uistite sa, že modrá oblasť (snímač priblíženia) zobrazená vyššie je bez prekážok, nečistôt alebo prachu.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Stlačte a podržte tlačidlo napájania, pre vypnutie režimu detekcie nosenia vo vrecku.</string>
++</resources>
+diff --git a/core/res/res/values-tr-rTR/pocket_strings.xml b/core/res/res/values-tr-rTR/pocket_strings.xml
+new file mode 100644
+index 000000000000..0a0cb0adcd7e
+--- /dev/null
++++ b/core/res/res/values-tr-rTR/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Cep modu kullanımda</string>
++    <string name="zz_pocket_mode_illustration_description">Cepteki telefon illüstrasyon</string>
++    <string name="zz_pocket_mode_instructions_header">Telefonunuzu kullanmak için:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Yukarıda gösterilen mavi alanın (yakınlık sensörü) engellenmediğinden ve kir pas içermediğinden emin olun.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Cep modundan çıkmak için güç düğmesini basılı tutun.</string>
++</resources>
+diff --git a/core/res/res/values-uk-rUA/pocket_strings.xml b/core/res/res/values-uk-rUA/pocket_strings.xml
+new file mode 100644
+index 000000000000..3b3674cb0ba4
+--- /dev/null
++++ b/core/res/res/values-uk-rUA/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Кишеньковий режим активний</string>
++    <string name="zz_pocket_mode_illustration_description">Ілюстрація телефону в кишені</string>
++    <string name="zz_pocket_mode_instructions_header">Щоб скористатися вашим телефоном:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Переконайтеся, що синя область (датчик наближення) показана вище не перешкоджає або не витрачається на пил.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Натисніть і утримуйте кнопку живлення, щоб вийти з кишенькового режиму.</string>
++</resources>
+diff --git a/core/res/res/values-vi-rVN/pocket_strings.xml b/core/res/res/values-vi-rVN/pocket_strings.xml
+new file mode 100644
+index 000000000000..e939e6db4f9f
+--- /dev/null
++++ b/core/res/res/values-vi-rVN/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Chế độ bỏ túi đang được bật</string>
++    <string name="zz_pocket_mode_illustration_description">Hình minh họa điện thoại trong túi</string>
++    <string name="zz_pocket_mode_instructions_header">Để tiếp tục sử dụng hãy:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Đảm bảo khu vực màu xanh (cảm biến tiệm cận) không bị che hoặc không bám bụi.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Ấn giữ nút nguồn để tiếp tục.</string>
++</resources>
+diff --git a/core/res/res/values-zh-rCN/pocket_strings.xml b/core/res/res/values-zh-rCN/pocket_strings.xml
+new file mode 100644
+index 000000000000..d8b78cf28060
+--- /dev/null
++++ b/core/res/res/values-zh-rCN/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">口袋检测已开启</string>
++    <string name="zz_pocket_mode_illustration_description">口袋检测说明</string>
++    <string name="zz_pocket_mode_instructions_header">如需使用您的手机：</string>
++    <string name="zz_pocket_mode_instruction_step1">1. 确保上面显示的蓝色区域 ( 距离传感器 ) 不受遮挡，且没有泥土或灰尘。</string>
++    <string name="zz_pocket_mode_instruction_step2">2. 按住电源按钮可退出口袋检测。</string>
++</resources>
+diff --git a/core/res/res/values-zh-rTW/pocket_strings.xml b/core/res/res/values-zh-rTW/pocket_strings.xml
+new file mode 100644
+index 000000000000..f75aacf36d18
+--- /dev/null
++++ b/core/res/res/values-zh-rTW/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">防誤觸模式已啟用</string>
++    <string name="zz_pocket_mode_illustration_description">防誤觸模式示意圖</string>
++    <string name="zz_pocket_mode_instructions_header">若要使用您的手機：</string>
++    <string name="zz_pocket_mode_instruction_step1">1. 請確保上圖所示的藍色區域(感測器)無障礙物、灰塵或污垢。</string>
++    <string name="zz_pocket_mode_instruction_step2">2. 長按電源鍵以退出防誤觸模式。</string>
++</resources>
+diff --git a/core/res/res/values/custom_symbols.xml b/core/res/res/values/custom_symbols.xml
+index 2abef82e807a..6a366dbd9a32 100644
+--- a/core/res/res/values/custom_symbols.xml
++++ b/core/res/res/values/custom_symbols.xml
+@@ -142,4 +142,17 @@
+ 
+     <!-- Whether OverScroller reports flings to the "flingboost" service -->
+     <java-symbol type="bool" name="config_flingBoost" id="0x0111f002" />
++
++    <!-- Pocket Lock -->
++    <java-symbol type="layout" name="zz_pocket_lock_view" />
++
++    <!-- Pocket bridge -->
++    <java-symbol type="string" name="zz_config_pocketBridgeSysfsInpocket" />
++    <java-symbol type="bool" name="zz_config_pocketModeSupported" />
++    <java-symbol type="bool" name="zz_config_pocketUseLightSensor" />
++
++    <!-- Pocket Service -->
++    <java-symbol type="string" name="zz_config_pocketJudgeVendorSensorName" />
++    <java-symbol type="dimen" name="zz_config_pocketJudgeVendorSensorValue" />
++    <java-symbol type="string" name="zz_config_pocketJudgeVendorProximitySensorName" />
+ </resources>
+diff --git a/core/res/res/values/pocket_config.xml b/core/res/res/values/pocket_config.xml
+new file mode 100644
+index 000000000000..330f5a6cb390
+--- /dev/null
++++ b/core/res/res/values/pocket_config.xml
+@@ -0,0 +1,20 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <!-- Defines the sysfs attribute path used by pocket bridge
++         to communicate pocket state to the pocket judge kernel driver. -->
++    <string name="zz_config_pocketBridgeSysfsInpocket"></string>
++
++    <!-- Pocket Lock -->
++    <bool name="zz_config_pocketModeSupported">true</bool>
++    <bool name="zz_config_pocketUseLightSensor">true</bool>
++
++    <!-- Defines custom OEM sensor for pocket detection. -->
++    <string name="zz_config_pocketJudgeVendorSensorName"></string>
++    <item name="zz_config_pocketJudgeVendorSensorValue" format="float" type="dimen">1.0</item>
++    <string name="zz_config_pocketJudgeVendorProximitySensorName"></string>
++</resources>
+diff --git a/core/res/res/values/pocket_dimens.xml b/core/res/res/values/pocket_dimens.xml
+new file mode 100644
+index 000000000000..c99bac2d814b
+--- /dev/null
++++ b/core/res/res/values/pocket_dimens.xml
+@@ -0,0 +1,19 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <dimen name="zz_pocket_mode_illustration_width">175dp</dimen>
++    <dimen name="zz_pocket_mode_illustration_height">350dp</dimen>
++    <dimen name="zz_pocket_mode_illustration_margin_top">56dp</dimen>
++    <dimen name="zz_pocket_mode_title_size">24sp</dimen>
++    <dimen name="zz_pocket_mode_title_margin_horizontal">56dp</dimen>
++    <dimen name="zz_pocket_mode_instructions_container_margin_horizontal">24dp</dimen>
++    <dimen name="zz_pocket_mode_instructions_container_margin_top">56dp</dimen>
++    <dimen name="zz_pocket_mode_instructions_title_size">16sp</dimen>
++    <dimen name="zz_pocket_mode_instructions_steps_margin_top">8dp</dimen>
++    <dimen name="zz_pocket_mode_instructions_step_size">14sp</dimen>
++    <dimen name="zz_pocket_mode_instructions_step_margin_top">8dp</dimen>
++</resources>
+diff --git a/core/res/res/values/pocket_strings.xml b/core/res/res/values/pocket_strings.xml
+new file mode 100644
+index 000000000000..3ede1e64a01b
+--- /dev/null
++++ b/core/res/res/values/pocket_strings.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="zz_pocket_mode_title">Pocket mode is active</string>
++    <string name="zz_pocket_mode_illustration_description">Illustration of phone in pocket</string>
++    <string name="zz_pocket_mode_instructions_header">To use your phone:</string>
++    <string name="zz_pocket_mode_instruction_step1">1. Ensure the blue area (proximity sensor) shown above is unobstructed and free from dirt or dust.</string>
++    <string name="zz_pocket_mode_instruction_step2">2. Press and hold the power button to exit pocket mode.</string>
++</resources>
+diff --git a/core/res/res/values/pocket_styles.xml b/core/res/res/values/pocket_styles.xml
+new file mode 100644
+index 000000000000..79ee92998263
+--- /dev/null
++++ b/core/res/res/values/pocket_styles.xml
+@@ -0,0 +1,26 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <style name="zz_PocketModeTitle">
++        <item name="android:textSize">@dimen/zz_pocket_mode_title_size</item>
++        <item name="android:textColor">@android:color/white</item>
++        <item name="android:alpha">0.85</item>
++    </style>
++
++    <style name="zz_PocketModeInstructionsTitle">
++        <item name="android:textSize">@dimen/zz_pocket_mode_instructions_title_size</item>
++        <item name="android:textColor">@android:color/white</item>
++        <item name="android:alpha">0.5</item>
++    </style>
++
++    <style name="zz_PocketModeInstructionStep">
++        <item name="android:textSize">@dimen/zz_pocket_mode_instructions_step_size</item>
++        <item name="android:textColor">@android:color/white</item>
++        <item name="android:alpha">0.5</item>
++    </style>
++
++</resources>
+diff --git a/services/core/java/com/android/server/pocket/PocketBridgeService.java b/services/core/java/com/android/server/pocket/PocketBridgeService.java
+new file mode 100644
+index 000000000000..a243a8831969
+--- /dev/null
++++ b/services/core/java/com/android/server/pocket/PocketBridgeService.java
+@@ -0,0 +1,184 @@
++/**
++ * Copyright (C) 2017 The ParanoidAndroid Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.server.pocket;
++
++import java.io.FileNotFoundException;
++import java.io.FileOutputStream;
++
++import android.content.Context;
++import android.database.ContentObserver;
++import android.os.Handler;
++import android.os.HandlerThread;
++import android.os.Looper;
++import android.os.Message;
++import android.os.Process;
++import android.os.UserHandle;
++import android.pocket.IPocketCallback;
++import android.pocket.PocketManager;
++import android.provider.Settings.System;
++import android.util.Slog;
++import com.android.internal.util.FastPrintWriter;
++import com.android.server.SystemService;
++
++import static android.provider.Settings.System.POCKET_JUDGE;
++
++/**
++ * This service communicates pocket state to the pocket judge kernel driver.
++ * It maintains the pocket state by binding to the pocket service.
++ *
++ * @author Chris Lahaye
++ * @hide
++ */
++public class PocketBridgeService extends SystemService {
++
++    private static final String TAG = PocketBridgeService.class.getSimpleName();
++    private static final int MSG_POCKET_STATE_CHANGED = 1;
++
++    private Context mContext;
++    private boolean mEnabled;
++    private PocketBridgeHandler mHandler;
++    private PocketBridgeObserver mObserver;
++
++    private PocketManager mPocketManager;
++    private boolean mIsDeviceInPocket;
++    private final IPocketCallback mPocketCallback = new IPocketCallback.Stub() {
++        @Override
++        public void onStateChanged(boolean isDeviceInPocket, int reason) {
++            boolean changed = false;
++            if (reason == PocketManager.REASON_SENSOR) {
++                if (isDeviceInPocket != mIsDeviceInPocket) {
++                    mIsDeviceInPocket = isDeviceInPocket;
++                    changed = true;
++                }
++            } else {
++                changed = isDeviceInPocket != mIsDeviceInPocket;
++                mIsDeviceInPocket = false;
++            }
++            if (changed) {
++                mHandler.sendEmptyMessage(MSG_POCKET_STATE_CHANGED);
++            }
++        }
++    };
++
++    // Custom methods
++    private boolean mSupportedByDevice;
++
++    public PocketBridgeService(Context context) {
++        super(context);
++        mContext = context;
++        HandlerThread handlerThread = new HandlerThread(TAG, Process.THREAD_PRIORITY_BACKGROUND);
++        handlerThread.start();
++        mHandler = new PocketBridgeHandler(handlerThread.getLooper());
++        mPocketManager = (PocketManager)
++                context.getSystemService(Context.POCKET_SERVICE);
++        mSupportedByDevice = mContext.getResources().getBoolean(
++                                 com.android.internal.R.bool.zz_config_pocketModeSupported);
++        mObserver = new PocketBridgeObserver(mHandler);
++        if (mSupportedByDevice){
++            mObserver.onChange(true);
++            mObserver.register();
++        }
++    }
++
++    @Override
++    public void onStart() {
++    }
++
++    private void setEnabled(boolean enabled) {
++        if (enabled != mEnabled) {
++            mEnabled = enabled;
++            update();
++        }
++    }
++
++    private void update() {
++        if (!mSupportedByDevice || mPocketManager == null) return;
++
++        if (mEnabled) {
++            mPocketManager.addCallback(mPocketCallback);
++        } else {
++            mPocketManager.removeCallback(mPocketCallback);
++        }
++    }
++
++    private class PocketBridgeHandler extends Handler {
++
++        private FileOutputStream mFileOutputStream;
++        private FastPrintWriter mPrintWriter;
++
++        public PocketBridgeHandler(Looper looper) {
++            super(looper);
++
++            try {
++                mFileOutputStream = new FileOutputStream(
++                    mContext.getResources().getString(
++                        com.android.internal.R.string.zz_config_pocketBridgeSysfsInpocket)
++                );
++                mPrintWriter = new FastPrintWriter(mFileOutputStream, true, 128);
++            }
++            catch(FileNotFoundException e) {
++                Slog.w(TAG, "Pocket bridge error occured", e);
++                setEnabled(false);
++            }
++        }
++
++        @Override
++        public void handleMessage(android.os.Message msg) {
++            if (msg.what != MSG_POCKET_STATE_CHANGED) {
++                Slog.w(TAG, "Unknown message:" + msg.what);
++                return;
++            }
++
++            if (mPrintWriter != null) {
++                mPrintWriter.println(mIsDeviceInPocket ? 1 : 0);
++            }
++        }
++
++    }
++
++    private class PocketBridgeObserver extends ContentObserver {
++
++        private boolean mRegistered;
++
++        public PocketBridgeObserver(Handler handler) {
++            super(handler);
++        }
++
++        @Override
++        public void onChange(boolean selfChange) {
++            final boolean enabled = System.getIntForUser(mContext.getContentResolver(),
++                    POCKET_JUDGE, 0 /* default */, UserHandle.USER_CURRENT) != 0;
++            setEnabled(enabled);
++        }
++
++        public void register() {
++            if (!mRegistered) {
++                mContext.getContentResolver().registerContentObserver(
++                        System.getUriFor(POCKET_JUDGE), true, this);
++                mRegistered = true;
++            }
++        }
++
++        public void unregister() {
++            if (mRegistered) {
++                mContext.getContentResolver().unregisterContentObserver(this);
++                mRegistered = false;
++            }
++        }
++
++    }
++
++}
+diff --git a/services/core/java/com/android/server/pocket/PocketService.java b/services/core/java/com/android/server/pocket/PocketService.java
+new file mode 100644
+index 000000000000..dc589cc2dc69
+--- /dev/null
++++ b/services/core/java/com/android/server/pocket/PocketService.java
+@@ -0,0 +1,917 @@
++/**
++ * Copyright (C) 2016 The ParanoidAndroid Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.server.pocket;
++
++import android.Manifest;
++import android.content.Context;
++import android.content.pm.PackageManager;
++import android.database.ContentObserver;
++import android.hardware.Sensor;
++import android.hardware.SensorEvent;
++import android.hardware.SensorEventListener;
++import android.hardware.SensorManager;
++import android.os.Binder;
++import android.os.DeadObjectException;
++import android.os.Handler;
++import android.os.HandlerThread;
++import android.os.IBinder;
++import android.os.Looper;
++import android.os.Message;
++import android.os.Process;
++import android.os.RemoteException;
++import android.os.SystemClock;
++import android.os.UserHandle;
++import android.pocket.IPocketService;
++import android.pocket.IPocketCallback;
++import android.pocket.PocketConstants;
++import android.pocket.PocketManager;
++import android.provider.Settings.System;
++import android.text.TextUtils;
++import android.util.Log;
++import android.util.Slog;
++
++import com.android.server.SystemService;
++
++import org.json.JSONException;
++import org.json.JSONObject;
++
++import java.io.FileDescriptor;
++import java.io.PrintWriter;
++import java.util.ArrayList;
++
++import static android.provider.Settings.System.POCKET_JUDGE;
++
++/**
++ * A service to manage multiple clients that want to listen for pocket state.
++ * The service is responsible for maintaining a list of clients and dispatching all
++ * pocket -related information.
++ *
++ * @author Carlo Savignano
++ * @hide
++ */
++public class PocketService extends SystemService implements IBinder.DeathRecipient {
++
++    private static final String TAG = PocketService.class.getSimpleName();
++    private static final boolean DEBUG = PocketConstants.DEBUG;
++
++    /**
++     * Wheater we don't have yet a valid vendor sensor event or pocket service not running.
++     */
++    private static final int VENDOR_SENSOR_UNKNOWN = 0;
++
++    /**
++     * Vendor sensor has been registered, onSensorChanged() has been called and we have a
++     * valid event value from Vendor pocket sensor.
++     */
++    private static final int VENDOR_SENSOR_IN_POCKET = 1;
++
++    /**
++     * The rate proximity sensor events are delivered at.
++     */
++    private static final int PROXIMITY_SENSOR_DELAY = 400000;
++
++    /**
++     * Wheater we don't have yet a valid proximity sensor event or pocket service not running.
++     */
++    private static final int PROXIMITY_UNKNOWN = 0;
++
++    /**
++     * Proximity sensor has been registered, onSensorChanged() has been called and we have a
++     * valid event value which determined proximity sensor is covered.
++     */
++    private static final int PROXIMITY_POSITIVE = 1;
++
++    /**
++     * Proximity sensor has been registered, onSensorChanged() has been called and we have a
++     * valid event value which determined proximity sensor is not covered.
++     */
++    private static final int PROXIMITY_NEGATIVE = 2;
++
++    /**
++     * The rate light sensor events are delivered at.
++     */
++    private static final int LIGHT_SENSOR_DELAY = 400000;
++
++    /**
++     * Wheater we don't have yet a valid light sensor event or pocket service not running.
++     */
++    private static final int LIGHT_UNKNOWN = 0;
++
++    /**
++     * Light sensor has been registered, onSensorChanged() has been called and we have a
++     * valid event value which determined available light is in pocket range.
++     */
++    private static final int LIGHT_POCKET = 1;
++
++    /**
++     * Light sensor has been registered, onSensorChanged() has been called and we have a
++     * valid event value which determined available light is outside pocket range.
++     */
++    private static final int LIGHT_AMBIENT = 2;
++
++    /**
++     * Light sensor maximum value registered in pocket with up to semi-transparent fabric.
++     */
++    private static final float POCKET_LIGHT_MAX_THRESHOLD = 3.0f;
++
++    private final ArrayList<IPocketCallback> mCallbacks= new ArrayList<>();
++
++    private Context mContext;
++    private boolean mEnabled;
++    private boolean mSystemReady;
++    private boolean mSystemBooted;
++    private boolean mInteractive;
++    private boolean mPending;
++    private PocketHandler mHandler;
++    private PocketObserver mObserver;
++    private SensorManager mSensorManager;
++
++    // proximity
++    private int mProximityState = PROXIMITY_UNKNOWN;
++    private int mLastProximityState = PROXIMITY_UNKNOWN;
++    private float mProximityMaxRange;
++    private boolean mProximityRegistered;
++    private Sensor mProximitySensor;
++
++    // light
++    private int mLightState = LIGHT_UNKNOWN;
++    private int mLastLightState = LIGHT_UNKNOWN;
++    private float mLightMaxRange;
++    private boolean mLightRegistered;
++    private Sensor mLightSensor;
++
++    // vendor sensor
++    private int mVendorSensorState = VENDOR_SENSOR_UNKNOWN;
++    private int mLastVendorSensorState = VENDOR_SENSOR_UNKNOWN;
++    private String mVendorPocketSensor;
++    private float mVendorPocketSensorValue;
++    private boolean mVendorSensorRegistered;
++    private Sensor mVendorSensor;
++
++    // Custom methods
++    private boolean mPocketLockVisible;
++    private boolean mSupportedByDevice;
++
++    public PocketService(Context context) {
++        super(context);
++        mContext = context;
++        HandlerThread handlerThread = new HandlerThread(TAG, Process.THREAD_PRIORITY_BACKGROUND);
++        handlerThread.start();
++        mHandler = new PocketHandler(handlerThread.getLooper());
++        mSensorManager = (SensorManager) mContext.getSystemService(Context.SENSOR_SERVICE);
++        mVendorPocketSensor = mContext.getResources().getString(
++                        com.android.internal.R.string.zz_config_pocketJudgeVendorSensorName);
++        mVendorPocketSensorValue = mContext.getResources().getFloat(
++                        com.android.internal.R.dimen.zz_config_pocketJudgeVendorSensorValue);
++        String vendorProximitySensor = mContext.getResources().getString(
++                        com.android.internal.R.string.zz_config_pocketJudgeVendorProximitySensorName);
++        if (vendorProximitySensor != null && !vendorProximitySensor.isEmpty()) {
++            mProximitySensor = getSensor(mSensorManager, vendorProximitySensor);
++        } else {
++            mProximitySensor = mSensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY);
++        }
++        if (mProximitySensor != null) {
++            mProximityMaxRange = mProximitySensor.getMaximumRange();
++        }
++        mLightSensor = mSensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
++        if (mLightSensor != null) {
++            mLightMaxRange = mLightSensor.getMaximumRange();
++        }
++        mVendorSensor = getSensor(mSensorManager, mVendorPocketSensor);
++        mSupportedByDevice = mContext.getResources().getBoolean(
++                                 com.android.internal.R.bool.zz_config_pocketModeSupported);
++        mObserver = new PocketObserver(mHandler);
++        if (mSupportedByDevice){
++            mObserver.onChange(true);
++            mObserver.register();
++        }
++    }
++
++    private class PocketObserver extends ContentObserver {
++
++        private boolean mRegistered;
++
++        public PocketObserver(Handler handler) {
++            super(handler);
++        }
++
++        @Override
++        public void onChange(boolean selfChange) {
++            final boolean enabled = System.getIntForUser(mContext.getContentResolver(),
++                    POCKET_JUDGE, 0 /* default */, UserHandle.USER_CURRENT) != 0;
++            setEnabled(enabled);
++        }
++
++        public void register() {
++            if (!mRegistered) {
++                mContext.getContentResolver().registerContentObserver(
++                        System.getUriFor(POCKET_JUDGE), true, this);
++                mRegistered = true;
++            }
++        }
++
++        public void unregister() {
++            if (mRegistered) {
++                mContext.getContentResolver().unregisterContentObserver(this);
++                mRegistered = false;
++            }
++        }
++
++    }
++
++    private class PocketHandler extends Handler {
++
++        public static final int MSG_SYSTEM_READY = 0;
++        public static final int MSG_SYSTEM_BOOTED = 1;
++        public static final int MSG_DISPATCH_CALLBACKS = 2;
++        public static final int MSG_ADD_CALLBACK = 3;
++        public static final int MSG_REMOVE_CALLBACK = 4;
++        public static final int MSG_INTERACTIVE_CHANGED = 5;
++        public static final int MSG_SENSOR_EVENT_PROXIMITY = 6;
++        public static final int MSG_SENSOR_EVENT_LIGHT = 7;
++        public static final int MSG_UNREGISTER_TIMEOUT = 8;
++        public static final int MSG_SET_LISTEN_EXTERNAL = 9;
++        public static final int MSG_SET_POCKET_LOCK_VISIBLE = 10;
++        public static final int MSG_SENSOR_EVENT_VENDOR = 11;
++
++        public PocketHandler(Looper looper) {
++            super(looper);
++        }
++
++        @Override
++        public void handleMessage(android.os.Message msg) {
++            switch (msg.what) {
++                case MSG_SYSTEM_READY:
++                    handleSystemReady();
++                    break;
++                case MSG_SYSTEM_BOOTED:
++                    handleSystemBooted();
++                    break;
++                case MSG_DISPATCH_CALLBACKS:
++                    handleDispatchCallbacks();
++                    break;
++                case MSG_ADD_CALLBACK:
++                    handleAddCallback((IPocketCallback) msg.obj);
++                    break;
++                case MSG_REMOVE_CALLBACK:
++                    handleRemoveCallback((IPocketCallback) msg.obj);
++                    break;
++                case MSG_INTERACTIVE_CHANGED:
++                    handleInteractiveChanged(msg.arg1 != 0);
++                    break;
++                case MSG_SENSOR_EVENT_PROXIMITY:
++                    handleProximitySensorEvent((SensorEvent) msg.obj);
++                    break;
++                case MSG_SENSOR_EVENT_LIGHT:
++                    handleLightSensorEvent((SensorEvent) msg.obj);
++                    break;
++                case MSG_SENSOR_EVENT_VENDOR:
++                    handleVendorSensorEvent((SensorEvent) msg.obj);
++                    break;
++                case MSG_UNREGISTER_TIMEOUT:
++                    handleUnregisterTimeout();
++                    break;
++                case MSG_SET_LISTEN_EXTERNAL:
++                    handleSetListeningExternal(msg.arg1 != 0);
++                    break;
++                case MSG_SET_POCKET_LOCK_VISIBLE:
++                    handleSetPocketLockVisible(msg.arg1 != 0);
++                    break;
++                default:
++                    Slog.w(TAG, "Unknown message:" + msg.what);
++            }
++        }
++    }
++
++    @Override
++    public void onBootPhase(int phase) {
++        switch(phase) {
++            case PHASE_SYSTEM_SERVICES_READY:
++                mHandler.sendEmptyMessage(PocketHandler.MSG_SYSTEM_READY);
++                break;
++            case PHASE_BOOT_COMPLETED:
++                mHandler.sendEmptyMessage(PocketHandler.MSG_SYSTEM_BOOTED);
++                break;
++            default:
++                Slog.w(TAG, "Un-handled boot phase:" + phase);
++                break;
++        }
++    }
++
++    @Override
++    public void onStart() {
++        publishBinderService(Context.POCKET_SERVICE, new PocketServiceWrapper());
++    }
++
++    @Override
++    public void binderDied() {
++        synchronized (mCallbacks) {
++            mProximityState = PROXIMITY_UNKNOWN;
++            int callbacksSize = mCallbacks.size();
++            for (int i = callbacksSize - 1; i >= 0; i--) {
++                if (mCallbacks.get(i) != null) {
++                    try {
++                        mCallbacks.get(i).onStateChanged(false, PocketManager.REASON_RESET);
++                    } catch (DeadObjectException e) {
++                        Slog.w(TAG, "Death object while invoking sendPocketState: ", e);
++                    } catch (RemoteException e) {
++                        Slog.w(TAG, "Failed to invoke sendPocketState: ", e);
++                    }
++                }
++            }
++            mCallbacks.clear();
++        }
++        unregisterSensorListeners();
++        mObserver.unregister();
++    }
++
++    private final class PocketServiceWrapper extends IPocketService.Stub {
++
++        @Override // Binder call
++        public void addCallback(final IPocketCallback callback) {
++            final Message msg = new Message();
++            msg.what = PocketHandler.MSG_ADD_CALLBACK;
++            msg.obj = callback;
++            mHandler.sendMessage(msg);
++        }
++
++        @Override // Binder call
++        public void removeCallback(final IPocketCallback callback) {
++            final Message msg = new Message();
++            msg.what = PocketHandler.MSG_REMOVE_CALLBACK;
++            msg.obj = callback;
++            mHandler.sendMessage(msg);
++        }
++
++        @Override // Binder call
++        public void onInteractiveChanged(final boolean interactive) {
++            final Message msg = new Message();
++            msg.what = PocketHandler.MSG_INTERACTIVE_CHANGED;
++            msg.arg1 = interactive ? 1 : 0;
++            mHandler.sendMessage(msg);
++        }
++
++        @Override // Binder call
++        public void setListeningExternal(final boolean listen) {
++            final Message msg = new Message();
++            msg.what = PocketHandler.MSG_SET_LISTEN_EXTERNAL;
++            msg.arg1 = listen ? 1 : 0;
++            mHandler.sendMessage(msg);
++        }
++
++        @Override // Binder call
++        public boolean isDeviceInPocket() {
++            final long ident = Binder.clearCallingIdentity();
++            try {
++                if (!mSystemReady || !mSystemBooted) {
++                    return false;
++                }
++                return PocketService.this.isDeviceInPocket();
++            } finally {
++                Binder.restoreCallingIdentity(ident);
++            }
++        }
++
++        @Override // Binder call
++        public void setPocketLockVisible(final boolean visible) {
++            final Message msg = new Message();
++            msg.what = PocketHandler.MSG_SET_POCKET_LOCK_VISIBLE;
++            msg.arg1 = visible ? 1 : 0;
++            mHandler.sendMessage(msg);
++        }
++
++        @Override // Binder call
++        public boolean isPocketLockVisible() {
++            final long ident = Binder.clearCallingIdentity();
++            try {
++                if (!mSystemReady || !mSystemBooted) {
++                    return false;
++                }
++                return PocketService.this.isPocketLockVisible();
++            } finally {
++                Binder.restoreCallingIdentity(ident);
++            }
++        }
++
++        @Override // Binder call
++        protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
++            if (mContext.checkCallingOrSelfPermission(Manifest.permission.DUMP)
++                    != PackageManager.PERMISSION_GRANTED) {
++                pw.println("Permission Denial: can't dump Pocket from from pid="
++                        + Binder.getCallingPid()
++                        + ", uid=" + Binder.getCallingUid());
++                return;
++            }
++
++            final long ident = Binder.clearCallingIdentity();
++            try {
++                dumpInternal(pw);
++            } finally {
++                Binder.restoreCallingIdentity(ident);
++            }
++        }
++
++    }
++
++    private final SensorEventListener mProximityListener = new SensorEventListener() {
++        @Override
++        public void onSensorChanged(SensorEvent sensorEvent) {
++            final Message msg = new Message();
++            msg.what = PocketHandler.MSG_SENSOR_EVENT_PROXIMITY;
++            msg.obj = sensorEvent;
++            mHandler.sendMessage(msg);
++        }
++
++        @Override
++        public void onAccuracyChanged(Sensor sensor, int i) { }
++    };
++
++    private final SensorEventListener mLightListener = new SensorEventListener() {
++        @Override
++        public void onSensorChanged(SensorEvent sensorEvent) {
++            final Message msg = new Message();
++            msg.what = PocketHandler.MSG_SENSOR_EVENT_LIGHT;
++            msg.obj = sensorEvent;
++            mHandler.sendMessage(msg);
++        }
++
++        @Override
++        public void onAccuracyChanged(Sensor sensor, int i) { }
++    };
++
++    private final SensorEventListener mVendorSensorListener = new SensorEventListener() {
++        @Override
++        public void onSensorChanged(SensorEvent sensorEvent) {
++            final Message msg = new Message();
++            msg.what = PocketHandler.MSG_SENSOR_EVENT_VENDOR;
++            msg.obj = sensorEvent;
++            mHandler.sendMessage(msg);
++        }
++
++        @Override
++        public void onAccuracyChanged(Sensor sensor, int i) { }
++    };
++
++    private boolean isDeviceInPocket() {
++        if (!mSupportedByDevice){
++            return false;
++        }
++
++        if (mVendorSensorState != VENDOR_SENSOR_UNKNOWN) {
++            return mVendorSensorState == VENDOR_SENSOR_IN_POCKET;
++        }
++
++        if (mLightState != LIGHT_UNKNOWN) {
++            return mProximityState == PROXIMITY_POSITIVE
++                    && mLightState == LIGHT_POCKET;
++        }
++        return mProximityState == PROXIMITY_POSITIVE;
++    }
++
++    private void setEnabled(boolean enabled) {
++        if (!mSupportedByDevice){
++            return;
++        }
++        if (enabled != mEnabled) {
++            mEnabled = enabled;
++            mHandler.removeCallbacksAndMessages(null);
++            update();
++        }
++    }
++
++    private void update() {
++        if (!mSupportedByDevice){
++            return;
++        }
++        if (!mEnabled || mInteractive) {
++            if (mEnabled && isDeviceInPocket()) {
++                // if device is judged to be in pocket while switching
++                // to interactive state, we need to keep monitoring.
++                return;
++            }
++            unregisterSensorListeners();
++        } else {
++            mHandler.removeMessages(PocketHandler.MSG_UNREGISTER_TIMEOUT);
++            registerSensorListeners();
++        }
++    }
++
++    private void registerSensorListeners() {
++        if (!mSupportedByDevice){
++            return;
++        }
++        startListeningForVendorSensor();
++        startListeningForProximity();
++        startListeningForLight();
++    }
++
++    private void unregisterSensorListeners() {
++        if (!mSupportedByDevice){
++            return;
++        }
++        stopListeningForVendorSensor();
++        stopListeningForProximity();
++        stopListeningForLight();
++    }
++
++    private void startListeningForVendorSensor() {
++        if (DEBUG) {
++            Log.d(TAG, "startListeningForVendorSensor()");
++        }
++
++        if (mVendorSensor == null) {
++            Log.d(TAG, "Cannot detect Vendor pocket sensor, sensor is NULL");
++            return;
++        }
++
++        if (!mVendorSensorRegistered) {
++            mSensorManager.registerListener(mVendorSensorListener, mVendorSensor,
++                    SensorManager.SENSOR_DELAY_NORMAL, mHandler);
++            mVendorSensorRegistered = true;
++        }
++    }
++
++    private void stopListeningForVendorSensor() {
++        if (DEBUG) {
++            Log.d(TAG, "stopListeningForVendorSensor()");
++        }
++
++        if (mVendorSensorRegistered) {
++            mVendorSensorState = mLastVendorSensorState = VENDOR_SENSOR_UNKNOWN;
++            mSensorManager.unregisterListener(mVendorSensorListener);
++            mVendorSensorRegistered = false;
++        }
++    }
++
++    private void startListeningForProximity() {
++
++        if (mVendorSensor != null) {
++            return;
++        }
++
++        if (DEBUG) {
++            Log.d(TAG, "startListeningForProximity()");
++        }
++
++        if (!PocketConstants.ENABLE_PROXIMITY_JUDGE) {
++            return;
++        }
++
++        if (mProximitySensor == null) {
++            Log.d(TAG, "Cannot detect proximity sensor, sensor is NULL");
++            return;
++        }
++
++        if (!mProximityRegistered) {
++            mSensorManager.registerListener(mProximityListener, mProximitySensor,
++                    PROXIMITY_SENSOR_DELAY, mHandler);
++            mProximityRegistered = true;
++        }
++    }
++
++    private void stopListeningForProximity() {
++        if (DEBUG) {
++            Log.d(TAG, "startListeningForProximity()");
++        }
++
++        if (mProximityRegistered) {
++            mLastProximityState = mProximityState = PROXIMITY_UNKNOWN;
++            mSensorManager.unregisterListener(mProximityListener);
++            mProximityRegistered = false;
++        }
++    }
++
++    private void startListeningForLight() {
++        boolean mUseLightSensor = mContext.getResources().getBoolean(
++                                    com.android.internal.R.bool.zz_config_pocketUseLightSensor);
++
++        if (mVendorSensor != null) {
++            return;
++        }
++
++        if (DEBUG) {
++            Log.d(TAG, "startListeningForLight()");
++        }
++
++        if (!mUseLightSensor) {
++            return;
++        }
++
++        if (mLightSensor == null) {
++            Log.d(TAG, "Cannot detect light sensor, sensor is NULL");
++            return;
++        }
++
++        if (!mLightRegistered) {
++            mSensorManager.registerListener(mLightListener, mLightSensor,
++                    LIGHT_SENSOR_DELAY, mHandler);
++            mLightRegistered = true;
++        }
++    }
++
++    private void stopListeningForLight() {
++        if (DEBUG) {
++            Log.d(TAG, "stopListeningForLight()");
++        }
++
++        if (mLightRegistered) {
++            mLightState = mLastLightState = LIGHT_UNKNOWN;
++            mSensorManager.unregisterListener(mLightListener);
++            mLightRegistered = false;
++        }
++    }
++
++    private void handleSystemReady() {
++        if (DEBUG) {
++            Log.d(TAG, "onBootPhase(): PHASE_SYSTEM_SERVICES_READY");
++            Log.d(TAG, "onBootPhase(): VENDOR_SENSOR: " +  mVendorPocketSensor);
++        }
++        mSystemReady = true;
++
++        if (mPending) {
++            final Message msg = new Message();
++            msg.what = PocketHandler.MSG_INTERACTIVE_CHANGED;
++            msg.arg1 = mInteractive ? 1 : 0;
++            mHandler.sendMessage(msg);
++            mPending = false;
++        }
++    }
++
++    private void handleSystemBooted() {
++        if (DEBUG) {
++            Log.d(TAG, "onBootPhase(): PHASE_BOOT_COMPLETED");
++        }
++        mSystemBooted = true;
++        if (mPending) {
++            final Message msg = new Message();
++            msg.what = PocketHandler.MSG_INTERACTIVE_CHANGED;
++            msg.arg1 = mInteractive ? 1 : 0;
++            mHandler.sendMessage(msg);
++            mPending = false;
++        }
++    }
++
++    private void handleDispatchCallbacks() {
++        synchronized (mCallbacks) {
++            final int N = mCallbacks.size();
++            boolean cleanup = false;
++            for (int i = 0; i < N; i++) {
++                final IPocketCallback callback = mCallbacks.get(i);
++                try {
++                    if (callback != null) {
++                        callback.onStateChanged(isDeviceInPocket(), PocketManager.REASON_SENSOR);
++                    } else {
++                        cleanup = true;
++                    }
++                } catch (RemoteException e) {
++                    cleanup = true;
++                }
++            }
++            if (cleanup) {
++                cleanUpCallbacksLocked(null);
++            }
++        }
++    }
++
++    private void cleanUpCallbacksLocked(IPocketCallback callback) {
++        synchronized (mCallbacks) {
++            for (int i = mCallbacks.size() - 1; i >= 0; i--) {
++                IPocketCallback found = mCallbacks.get(i);
++                if (found == null || found == callback) {
++                    mCallbacks.remove(i);
++                }
++            }
++        }
++    }
++
++    private void handleSetPocketLockVisible(boolean visible) {
++        mPocketLockVisible = visible;
++    }
++
++    private boolean isPocketLockVisible() {
++        return mPocketLockVisible;
++    }
++
++    private void handleSetListeningExternal(boolean listen) {
++        if (listen) {
++            // should prevent external processes to register while interactive,
++            // while they are allowed to stop listening in any case as for example
++            // coming pocket lock will need to.
++            if (!mInteractive) {
++                registerSensorListeners();
++            }
++        } else {
++            mHandler.removeCallbacksAndMessages(null);
++            unregisterSensorListeners();
++        }
++        dispatchCallbacks();
++    }
++
++    private void handleAddCallback(IPocketCallback callback) {
++        synchronized (mCallbacks) {
++            if (!mCallbacks.contains(callback)) {
++                mCallbacks.add(callback);
++            }
++        }
++    }
++
++    private void handleRemoveCallback(IPocketCallback callback) {
++        synchronized (mCallbacks) {
++            if (mCallbacks.contains(callback)) {
++                mCallbacks.remove(callback);
++            }
++        }
++    }
++
++    private void handleInteractiveChanged(boolean interactive) {
++        // always update interactive state.
++        mInteractive = interactive;
++
++        if (mPending) {
++            // working on it, waiting for proper system conditions.
++            return;
++        } else if (!mPending && (!mSystemBooted || !mSystemReady)) {
++            // we ain't ready, postpone till system is both booted AND ready.
++            mPending = true;
++            return;
++        }
++
++        update();
++    }
++
++    private void handleVendorSensorEvent(SensorEvent sensorEvent) {
++        final boolean isDeviceInPocket = isDeviceInPocket();
++
++        mLastVendorSensorState = mVendorSensorState;
++
++        if (DEBUG) {
++            final String sensorEventToString = sensorEvent != null ? sensorEvent.toString() : "NULL";
++            Log.d(TAG, "VENDOR_SENSOR: onSensorChanged(), sensorEvent =" + sensorEventToString);
++        }
++
++        try {
++            if (sensorEvent == null) {
++                if (DEBUG) Log.d(TAG, "Event is null!");
++                mVendorSensorState = VENDOR_SENSOR_UNKNOWN;
++            } else if (sensorEvent.values == null || sensorEvent.values.length == 0) {
++                if (DEBUG) Log.d(TAG, "Event has no values! event.values null ? " + (sensorEvent.values == null));
++                mVendorSensorState = VENDOR_SENSOR_UNKNOWN;
++            } else {
++                final boolean isVendorPocket = sensorEvent.values[0] == mVendorPocketSensorValue;
++                if (DEBUG) {
++                    final long time = SystemClock.uptimeMillis();
++                    Log.d(TAG, "Event: time=" + time + ", value=" + sensorEvent.values[0]
++                            + ", isInPocket=" + isVendorPocket);
++                }
++                mVendorSensorState = isVendorPocket ? VENDOR_SENSOR_IN_POCKET : VENDOR_SENSOR_UNKNOWN;
++            }
++        } catch (NullPointerException e) {
++            Log.e(TAG, "Event: something went wrong, exception caught, e = " + e);
++            mVendorSensorState = VENDOR_SENSOR_UNKNOWN;
++        } finally {
++            if (isDeviceInPocket != isDeviceInPocket()) {
++                dispatchCallbacks();
++            }
++        }
++   }
++
++    private void handleLightSensorEvent(SensorEvent sensorEvent) {
++        final boolean isDeviceInPocket = isDeviceInPocket();
++
++        mLastLightState = mLightState;
++
++        if (DEBUG) {
++            final String sensorEventToString = sensorEvent != null ? sensorEvent.toString() : "NULL";
++            Log.d(TAG, "LIGHT_SENSOR: onSensorChanged(), sensorEvent =" + sensorEventToString);
++        }
++
++        try {
++            if (sensorEvent == null) {
++                if (DEBUG) Log.d(TAG, "Event is null!");
++                mLightState = LIGHT_UNKNOWN;
++            } else if (sensorEvent.values == null || sensorEvent.values.length == 0) {
++                if (DEBUG) Log.d(TAG, "Event has no values! event.values null ? " + (sensorEvent.values == null));
++                mLightState = LIGHT_UNKNOWN;
++            } else {
++                final float value = sensorEvent.values[0];
++                final boolean isPoor = value >= 0
++                        && value <= POCKET_LIGHT_MAX_THRESHOLD;
++                if (DEBUG) {
++                    final long time = SystemClock.uptimeMillis();
++                    Log.d(TAG, "Event: time= " + time + ", value=" + value
++                            + ", maxRange=" + mLightMaxRange + ", isPoor=" + isPoor);
++                }
++                mLightState = isPoor ? LIGHT_POCKET : LIGHT_AMBIENT;
++            }
++        } catch (NullPointerException e) {
++            Log.e(TAG, "Event: something went wrong, exception caught, e = " + e);
++            mLightState = LIGHT_UNKNOWN;
++        } finally {
++            if (isDeviceInPocket != isDeviceInPocket()) {
++                dispatchCallbacks();
++            }
++        }
++    }
++
++    private void handleProximitySensorEvent(SensorEvent sensorEvent) {
++        final boolean isDeviceInPocket = isDeviceInPocket();
++
++        mLastProximityState = mProximityState;
++
++        if (DEBUG) {
++            final String sensorEventToString = sensorEvent != null ? sensorEvent.toString() : "NULL";
++            Log.d(TAG, "PROXIMITY_SENSOR: onSensorChanged(), sensorEvent =" + sensorEventToString);
++        }
++
++        try {
++            if (sensorEvent == null) {
++                if (DEBUG) Log.d(TAG, "Event is null!");
++                mProximityState = PROXIMITY_UNKNOWN;
++            } else if (sensorEvent.values == null || sensorEvent.values.length == 0) {
++                if (DEBUG) Log.d(TAG, "Event has no values! event.values null ? " + (sensorEvent.values == null));
++                mProximityState = PROXIMITY_UNKNOWN;
++            } else {
++                final float value = sensorEvent.values[0];
++                final boolean isPositive = sensorEvent.values[0] < mProximityMaxRange;
++                if (DEBUG) {
++                    final long time = SystemClock.uptimeMillis();
++                    Log.d(TAG, "Event: time=" + time + ", value=" + value
++                            + ", maxRange=" + mProximityMaxRange + ", isPositive=" + isPositive);
++                }
++                mProximityState = isPositive ? PROXIMITY_POSITIVE : PROXIMITY_NEGATIVE;
++            }
++        } catch (NullPointerException e) {
++            Log.e(TAG, "Event: something went wrong, exception caught, e = " + e);
++            mProximityState = PROXIMITY_UNKNOWN;
++        } finally {
++            if (isDeviceInPocket != isDeviceInPocket()) {
++                dispatchCallbacks();
++            }
++        }
++    }
++
++    private void handleUnregisterTimeout() {
++        mHandler.removeCallbacksAndMessages(null);
++        unregisterSensorListeners();
++    }
++
++    private static Sensor getSensor(SensorManager sm, String type) {
++        for (Sensor sensor : sm.getSensorList(Sensor.TYPE_ALL)) {
++            if (type.equals(sensor.getStringType()) && sensor.isWakeUpSensor()) {
++                return sensor;
++            }
++        }
++        return null;
++    }
++
++    private void dispatchCallbacks() {
++        final boolean isDeviceInPocket = isDeviceInPocket();
++        if (mInteractive) {
++            if (!isDeviceInPocket) {
++                mHandler.sendEmptyMessageDelayed(PocketHandler.MSG_UNREGISTER_TIMEOUT, 5000 /* ms */);
++            } else {
++                mHandler.removeMessages(PocketHandler.MSG_UNREGISTER_TIMEOUT);
++            }
++        }
++        mHandler.removeMessages(PocketHandler.MSG_DISPATCH_CALLBACKS);
++        mHandler.sendEmptyMessage(PocketHandler.MSG_DISPATCH_CALLBACKS);
++    }
++
++    private void dumpInternal(PrintWriter pw) {
++        JSONObject dump = new JSONObject();
++        try {
++            dump.put("service", "POCKET");
++            dump.put("enabled", mEnabled);
++            dump.put("isDeviceInPocket", isDeviceInPocket());
++            dump.put("interactive", mInteractive);
++            dump.put("proximityState", mProximityState);
++            dump.put("lastProximityState", mLastProximityState);
++            dump.put("proximityRegistered", mProximityRegistered);
++            dump.put("proximityMaxRange", mProximityMaxRange);
++            dump.put("lightState", mLightState);
++            dump.put("lastLightState", mLastLightState);
++            dump.put("lightRegistered", mLightRegistered);
++            dump.put("lightMaxRange", mLightMaxRange);
++            dump.put("VendorSensorState", mVendorSensorState);
++            dump.put("lastVendorSensorState", mLastVendorSensorState);
++            dump.put("VendorSensorRegistered", mVendorSensorRegistered);
++        } catch (JSONException e) {
++            Slog.e(TAG, "dump formatting failure", e);
++        } finally {
++            pw.println(dump);
++        }
++    }
++}
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index caf3c586025c..d0074c113fcb 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -189,6 +189,8 @@ import android.os.UserHandle;
+ import android.os.VibrationAttributes;
+ import android.os.Vibrator;
+ import android.provider.MediaStore;
++import android.pocket.IPocketCallback;
++import android.pocket.PocketManager;
+ import android.provider.Settings;
+ import android.provider.Settings.Secure;
+ import android.service.SensorPrivacyToggleSourceProto;
+@@ -256,6 +258,7 @@ import com.android.server.input.InputManagerInternal;
+ import com.android.server.inputmethod.InputMethodManagerInternal;
+ import com.android.server.pm.UserManagerInternal;
+ import com.android.server.policy.keyguard.KeyguardServiceDelegate;
++import com.android.server.policy.pocket.PocketLock;
+ import com.android.server.statusbar.StatusBarManagerInternal;
+ import com.android.server.vr.VrManagerInternal;
+ import com.android.server.wallpaper.WallpaperManagerInternal;
+@@ -330,6 +333,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     static final int LONG_PRESS_POWER_GO_TO_VOICE_ASSIST = 4;
+     static final int LONG_PRESS_POWER_ASSISTANT = 5; // Settings.Secure.ASSISTANT
+     static final int LONG_PRESS_POWER_GO_TO_SLEEP = 6;
++    static final int LONG_PRESS_POWER_HIDE_POCKET_LOCK = 8;
+ 
+     // must match: config_veryLongPresOnPowerBehavior in config.xml
+     // The config value can be overridden using Settings.Global.POWER_BUTTON_VERY_LONG_PRESS
+@@ -761,6 +765,27 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     private SwipeToScreenshotListener mSwipeToScreenshot;
+     private ScreenshotHelper mScreenshotHelper;
+ 
++    private PocketManager mPocketManager;
++    private PocketLock mPocketLock;
++    private boolean mPocketLockShowing;
++    private boolean mIsDeviceInPocket;
++    private final IPocketCallback mPocketCallback = new IPocketCallback.Stub() {
++
++        @Override
++        public void onStateChanged(boolean isDeviceInPocket, int reason) {
++            boolean wasDeviceInPocket = mIsDeviceInPocket;
++            if (reason == PocketManager.REASON_SENSOR) {
++                mIsDeviceInPocket = isDeviceInPocket;
++            } else {
++                mIsDeviceInPocket = false;
++            }
++            if (wasDeviceInPocket != mIsDeviceInPocket) {
++                handleDevicePocketStateChanged();
++            }
++        }
++
++    };
++
+     private class PolicyHandler extends Handler {
+ 
+         private PolicyHandler(Looper looper) {
+@@ -1608,6 +1633,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                         "Power - Long Press - Go To Sleep (Doze)");
+                 sleepDefaultDisplayFromPowerButton(eventTime, 0);
+                 break;
++            case LONG_PRESS_POWER_HIDE_POCKET_LOCK:
++                mPowerKeyHandled = true;
++                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, "Power - Long-Press - Hide Pocket Lock");
++                hidePocketLock(true);
++                mPocketManager.setListeningExternal(false);
++                break;
+         }
+     }
+ 
+@@ -1672,6 +1703,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             return LONG_PRESS_POWER_SHUT_OFF_NO_CONFIRM;
+         }
+ 
++        if (mPocketLockShowing) {
++            return LONG_PRESS_POWER_HIDE_POCKET_LOCK;
++        }
++
+         // If the config indicates the assistant behavior but the device isn't yet provisioned, show
+         // global actions instead.
+         if (mLongPressOnPowerBehavior == LONG_PRESS_POWER_ASSISTANT &&
+@@ -4627,6 +4662,24 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         }
+ 
+         final boolean interactive = (policyFlags & FLAG_INTERACTIVE) != 0;
++
++        // Pre-basic policy based on interactive and pocket lock state.
++        if (mIsDeviceInPocket && (!interactive || mPocketLockShowing)) {
++            if (keyCode != KeyEvent.KEYCODE_POWER &&
++                keyCode != KeyEvent.KEYCODE_VOLUME_UP &&
++                keyCode != KeyEvent.KEYCODE_VOLUME_DOWN &&
++                keyCode != KeyEvent.KEYCODE_MEDIA_PLAY &&
++                keyCode != KeyEvent.KEYCODE_MEDIA_PAUSE &&
++                keyCode != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE &&
++                keyCode != KeyEvent.KEYCODE_HEADSETHOOK &&
++                keyCode != KeyEvent.KEYCODE_MEDIA_STOP &&
++                keyCode != KeyEvent.KEYCODE_MEDIA_NEXT &&
++                keyCode != KeyEvent.KEYCODE_MEDIA_PREVIOUS &&
++                keyCode != KeyEvent.KEYCODE_VOLUME_MUTE) {
++                return 0;
++            }
++        }
++
+         final boolean canceled = event.isCanceled();
+         final int displayId = event.getDisplayId();
+         final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
+@@ -5643,6 +5696,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         setPendingSleepingGroup(displayGroupId);
+ 
+         mKeyguardDelegate.onStartedGoingToSleep(pmSleepReason);
++
++        if (mPocketManager != null) {
++            mPocketManager.onInteractiveChanged(false);
++        }
+     }
+ 
+     // Called on the PowerManager's Notifier thread.
+@@ -5724,6 +5781,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         mKeyguardDelegate.onStartedWakingUp(pmWakeReason, mPowerButtonLaunchGestureTriggered);
+ 
+         mPowerButtonLaunchGestureTriggered = false;
++
++        if (mPocketManager != null) {
++            mPocketManager.onInteractiveChanged(true);
++        }
+     }
+ 
+     // Called on the PowerManager's Notifier thread.
+@@ -5997,6 +6058,64 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         }
+     }
+ 
++    /**
++     * Perform operations if needed on pocket mode state changed.
++     * @see com.android.server.pocket.PocketService
++     * @see PocketLock
++     * @see this.mPocketCallback;
++     * @author Carlo Savignano
++     */
++    private void handleDevicePocketStateChanged() {
++        final boolean interactive = mPowerManager.isInteractive();
++        if (mIsDeviceInPocket) {
++            showPocketLock(interactive);
++        } else {
++            hidePocketLock(interactive);
++        }
++    }
++
++    /**
++     * Check if we can show pocket lock once requested.
++     * @see com.android.server.pocket.PocketService
++     * @see PocketLock
++     * @see this.mPocketCallback;
++     * @author Carlo Savignano
++     */
++    private void showPocketLock(boolean animate) {
++        if (!mSystemReady || !mSystemBooted || !mKeyguardDrawnOnce
++                || mPocketLock == null || mPocketLockShowing) {
++            return;
++        }
++
++        if (mPowerManager.isInteractive() && !isKeyguardShowingAndNotOccluded()){
++            return;
++        }
++
++        mPocketLock.show(animate);
++        mPocketLockShowing = true;
++
++        mPocketManager.setPocketLockVisible(true);
++    }
++
++    /**
++     * Check if we can hide pocket lock once requested.
++     * @see com.android.server.pocket.PocketService
++     * @see PocketLock
++     * @see this.mPocketCallback;
++     * @author Carlo Savignano
++     */
++    private void hidePocketLock(boolean animate) {
++        if (!mSystemReady || !mSystemBooted || !mKeyguardDrawnOnce
++                || mPocketLock == null || !mPocketLockShowing) {
++            return;
++        }
++
++        mPocketLock.hide(animate);
++        mPocketLockShowing = false;
++
++        mPocketManager.setPocketLockVisible(false);
++    }
++
+     private void handleHideBootMessage() {
+         synchronized (mLock) {
+             if (!mKeyguardDrawnOnce) {
+@@ -6152,6 +6271,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         // So it is better not to bind keyguard here.
+         mKeyguardDelegate.onSystemReady();
+ 
++        if (mContext.getResources().getBoolean(com.android.internal.R.bool.zz_config_pocketModeSupported)) {
++            mPocketManager = (PocketManager) mContext.getSystemService(Context.POCKET_SERVICE);
++            mPocketManager.addCallback(mPocketCallback);
++            mPocketLock = new PocketLock(mContext);
++        }
++
+         mVrManagerInternal = LocalServices.getService(VrManagerInternal.class);
+         if (mVrManagerInternal != null) {
+             mVrManagerInternal.addPersistentVrModeStateListener(mPersistentVrModeListener);
+diff --git a/services/core/java/com/android/server/policy/pocket/PocketLock.java b/services/core/java/com/android/server/policy/pocket/PocketLock.java
+new file mode 100644
+index 000000000000..1026179a5ee7
+--- /dev/null
++++ b/services/core/java/com/android/server/policy/pocket/PocketLock.java
+@@ -0,0 +1,195 @@
++/*
++ * Copyright (C) 2016 The ParanoidAndroid Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.server.policy.pocket;
++
++import android.animation.Animator;
++import android.content.Context;
++import android.graphics.PixelFormat;
++import android.os.Handler;
++import android.view.Gravity;
++import android.view.LayoutInflater;
++import android.view.View;
++import android.view.WindowManager;
++
++/**
++ * This class provides a fullscreen overlays view, displaying itself
++ * even on top of lock screen. While this view is displaying touch
++ * inputs are not passed to the the views below.
++ * @see android.view.WindowManager.LayoutParams.TYPE_SECURE_SYSTEM_OVERLAY
++ * @author Carlo Savignano
++ */
++public class PocketLock {
++
++    private final Context mContext;
++    private WindowManager mWindowManager;
++    private WindowManager.LayoutParams mLayoutParams;
++    private Handler mHandler;
++    private View mView;
++    private View mHintContainer;
++
++    private boolean mAttached;
++    private boolean mAnimating;
++
++    /**
++     * Creates pocket lock objects, inflate view and set layout parameters.
++     * @param context
++     */
++    public PocketLock(Context context) {
++        mContext = context;
++        mHandler = new Handler();
++        mWindowManager = (WindowManager) mContext.getSystemService(Context.WINDOW_SERVICE);
++        mLayoutParams = getLayoutParams();
++        mView = LayoutInflater.from(mContext).inflate(
++                com.android.internal.R.layout.zz_pocket_lock_view, null);
++    }
++
++    public void show(final boolean animate) {
++        final Runnable r = new Runnable() {
++            @Override
++            public void run() {
++                if (mAttached) {
++                    return;
++                }
++
++                if (mAnimating) {
++                    mView.animate().cancel();
++                }
++
++                if (animate) {
++                    mView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
++                    mView.animate().alpha(1.0f).setListener(new Animator.AnimatorListener() {
++                        @Override
++                        public void onAnimationStart(Animator animator) {
++                            mAnimating = true;
++                        }
++
++                        @Override
++                        public void onAnimationEnd(Animator animator) {
++                            mView.setLayerType(View.LAYER_TYPE_NONE, null);
++                            mAnimating = false;
++                        }
++
++                        @Override
++                        public void onAnimationCancel(Animator animator) {
++                        }
++
++                        @Override
++                        public void onAnimationRepeat(Animator animator) {
++                        }
++                    }).withStartAction(new Runnable() {
++                        @Override
++                        public void run() {
++                            mView.setAlpha(0.0f);
++                            mView.setVisibility(View.VISIBLE);
++                            addView();
++                        }
++                    }).start();
++                } else {
++                    mView.setVisibility(View.VISIBLE);
++                    mView.setAlpha(1.0f);
++                    addView();
++                }
++            }
++        };
++
++        mHandler.post(r);
++    }
++
++    public void hide(final boolean animate) {
++        final Runnable r = new Runnable() {
++            @Override
++            public void run() {
++                if (!mAttached) {
++                    return;
++                }
++
++                if (mAnimating) {
++                    mView.animate().cancel();
++                }
++
++                if (animate) {
++                    mView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
++                    mView.animate().alpha(0.0f).setListener(new Animator.AnimatorListener() {
++                        @Override
++                        public void onAnimationStart(Animator animator) {
++                            mAnimating = true;
++                        }
++
++                        @Override
++                        public void onAnimationEnd(Animator animator) {
++                            mView.setVisibility(View.GONE);
++                            mView.setLayerType(View.LAYER_TYPE_NONE, null);
++                            mAnimating = false;
++                            removeView();
++                        }
++
++                        @Override
++                        public void onAnimationCancel(Animator animator) {
++                        }
++
++                        @Override
++                        public void onAnimationRepeat(Animator animator) {
++                        }
++                    }).start();
++                } else {
++                    mView.setVisibility(View.GONE);
++                    mView.setAlpha(0.0f);
++                    removeView();
++                }
++            }
++        };
++
++        mHandler.post(r);
++    }
++
++    private void addView() {
++        if (mWindowManager != null && !mAttached) {
++            mWindowManager.addView(mView, mLayoutParams);          
++            mView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
++                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
++                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
++            mAttached = true;
++        }
++    }
++
++    private void removeView() {
++        if (mWindowManager != null && mAttached) {          
++            mView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
++            mWindowManager.removeView(mView);
++            mAnimating = false;
++            mAttached = false;
++        }
++    }
++
++    private WindowManager.LayoutParams getLayoutParams() {
++        mLayoutParams = new WindowManager.LayoutParams();
++        mLayoutParams.format = PixelFormat.TRANSLUCENT;
++        mLayoutParams.height = WindowManager.LayoutParams.MATCH_PARENT;
++        mLayoutParams.width = WindowManager.LayoutParams.MATCH_PARENT;
++        mLayoutParams.gravity = Gravity.CENTER;
++        // secure system overlays are forced untouchable by DisplayPolicy
++        mLayoutParams.type = WindowManager.LayoutParams.TYPE_SYSTEM_ERROR;
++        mLayoutParams.layoutInDisplayCutoutMode =
++                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
++        mLayoutParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
++                | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
++                | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
++                | WindowManager.LayoutParams.FLAG_FULLSCREEN
++                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
++        return mLayoutParams;
++    }
++
++}
+diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
+index 561e1d34f6da..188ca29c5529 100644
+--- a/services/java/com/android/server/SystemServer.java
++++ b/services/java/com/android/server/SystemServer.java
+@@ -224,6 +224,8 @@ import com.android.server.os.SchedulingPolicyService;
+ import com.android.server.os.instrumentation.DynamicInstrumentationManagerService;
+ import com.android.server.pdb.PersistentDataBlockService;
+ import com.android.server.people.PeopleService;
++import com.android.server.pocket.PocketBridgeService;
++import com.android.server.pocket.PocketService;
+ import com.android.server.permission.access.AccessCheckingService;
+ import com.android.server.personalcontext.PersonalContextManagerService;
+ import com.android.server.pinner.PinnerService;
+@@ -2890,6 +2892,20 @@ public final class SystemServer implements Dumpable {
+             mSystemServiceManager.startService(CrossProfileAppsService.class);
+             t.traceEnd();
+ 
++            if (context.getResources().getBoolean(
++                    com.android.internal.R.bool.zz_config_pocketModeSupported)) {
++                t.traceBegin("StartPocketService");
++                mSystemServiceManager.startService(PocketService.class);
++                t.traceEnd();
++            }
++
++            if (!context.getResources().getString(
++                    com.android.internal.R.string.zz_config_pocketBridgeSysfsInpocket).isEmpty()) {
++                t.traceBegin("StartPocketBridgeService");
++                mSystemServiceManager.startService(PocketBridgeService.class);
++                t.traceEnd();
++            }
++
+             t.traceBegin("StartPeopleService");
+             mSystemServiceManager.startService(PeopleService.class);
+             t.traceEnd();
+-- 
+2.43.0
+

@@ -26,16 +26,5 @@ endif
 # generic_system.mk selects google mainline prebuilts that are not in the tree
 PRODUCT_BUILD_IGNORE_APEX_CONTRIBUTION_CONTENTS := true
 
-# MistOS settings
-WITH_GMS := true
-TARGET_USES_MINI_GAPPS := true
-TARGET_USES_PICO_GAPPS := false
-
-TARGET_DEFAULT_PIXEL_LAUNCHER := false
-
-TARGET_ENABLE_BLUR := false
-
-BYPASS_CHARGE_SUPPORTED := false
-
 # MistOS About phone specs (ro.mist.*) are set per device from init.mist_props.rc,
 # because make cannot carry spaces in property values.

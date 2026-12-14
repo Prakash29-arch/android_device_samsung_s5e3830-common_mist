@@ -54,12 +54,16 @@ PRODUCT_COPY_FILES += \
 
 # Audio - Effects - Dolby
 PRODUCT_PACKAGES += \
-    SamsungDAP
+    SamsungDAP.s5e3830
 
 # Audio - Effects - SoundBooster
 PRODUCT_PACKAGES += \
-    libsamsungSoundbooster_plus \
-    SoundBoosterStage
+    libsamsungSoundbooster_plus.s5e3830 \
+    SoundBoosterStage.s5e3830
+
+# Camera
+PRODUCT_PACKAGES += \
+    libcamera_provider_shim
 
 # Init
 PRODUCT_PACKAGES += \
@@ -132,10 +136,15 @@ PRODUCT_PACKAGES += \
     main_abox.s5e3830
 
 $(call soong_config_set_bool,android_hardware_audio,run_64bit,true)
-$(call soong_config_set,exynos_audio,proxy_header,//$(COMMON_PATH):audio_proxy_headers)
+$(call soong_config_set_bool,exynos_audio,use_sec_audio_dynamic_nrec,true)
 
 PRODUCT_COPY_FILES += \
-    $(COMMON_PATH)/configs/audio/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml
+    frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration.xml \
+    frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
+    $(COMMON_PATH)/configs/audio/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml \
+    $(COMMON_PATH)/configs/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
+    $(COMMON_PATH)/configs/audio/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
+    $(COMMON_PATH)/configs/audio/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml
 
 # Bluetooth
 PRODUCT_PACKAGES += \
@@ -170,8 +179,8 @@ PRODUCT_PACKAGES += \
 
 # Health
 PRODUCT_PACKAGES += \
-    android.hardware.health-service.samsung \
-    android.hardware.health-service.samsung-recovery \
+    android.hardware.health-service.s5e3830 \
+    android.hardware.health-service.s5e3830-recovery \
     vendor.lineage.health-service.default
 
 $(call soong_config_set,lineage_health,charging_control_charging_path,/sys/class/power_supply/battery/batt_slate_mode)
@@ -340,6 +349,4 @@ PRODUCT_SOONG_NAMESPACES += \
     hardware/samsung_slsi-linaro/exynos \
     hardware/samsung_slsi-linaro/exynos/cpboot_v3 \
     hardware/samsung_slsi-linaro/exynos/gralloc/gralloc4 \
-    hardware/samsung_slsi-linaro/exynos/libaudio/audiohal_comv1 \
-    hardware/samsung_slsi-linaro/exynos/libaudio/audiohal_comv1/proxy \
     hardware/samsung_slsi-linaro/graphics
