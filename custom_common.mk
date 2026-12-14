@@ -37,12 +37,5 @@ TARGET_ENABLE_BLUR := false
 
 BYPASS_CHARGE_SUPPORTED := false
 
-PRODUCT_PRODUCT_PROPERTIES += \
-    ro.mist.device.name=Galaxy_A13 \
-    ro.mist.soc=Exynos850 \
-    ro.mist.platform=S5E3830 \
-    ro.mist.screen=6.6_PLS_LCD \
-    ro.mist.display=1080x2408-60Hz \
-    ro.mist.battery=5000mAh \
-    ro.mist.camera=50MP+5MP+2MP+2MP \
-    ro.mist.front=8MP
+# MistOS About phone specs (ro.mist.*) are set per device from init.mist_props.rc,
+# because make cannot carry spaces in property values.
