@@ -138,7 +138,9 @@ struct audio_proxy
     // Audio Path Routing
     struct mixer *mixer;
     struct audio_route *aroute;
+    struct audio_route *aroute_gain;
     char *xml_path;
+    char *gain_xml_path;
 
     // Mixer Update Thread
     pthread_rwlock_t mixer_update_lock;

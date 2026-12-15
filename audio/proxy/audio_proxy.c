@@ -1685,11 +1685,21 @@ static void *mixer_update_loop(void *context)
         if (!aproxy->aroute)
             ALOGE("proxy-%s: failed to re-init audio route", __func__);
 
+        if (aproxy->gain_xml_path) {
+            if (aproxy->aroute_gain)
+                audio_route_free(aproxy->aroute_gain);
+            aproxy->aroute_gain = audio_route_init(MIXER_CARD0, aproxy->gain_xml_path);
+            if (!aproxy->aroute_gain)
+                ALOGE("proxy-%s: failed to re-init gain audio route", __func__);
+        }
+
         ALOGI("proxy-%s: mixer and route are updated", __func__);
 
         pthread_rwlock_unlock(&aproxy->mixer_update_lock);
         free(event);
-    } while (aproxy->mixer && aproxy->aroute && audio_route_missing_ctl(aproxy->aroute));
+    } while (aproxy->mixer && aproxy->aroute &&
+             (audio_route_missing_ctl(aproxy->aroute) ||
+              (aproxy->aroute_gain && audio_route_missing_ctl(aproxy->aroute_gain))));
 
     ALOGI("proxy-%s: all mixer controls are found", __func__);
 
@@ -1719,6 +1729,11 @@ static void make_gain(char *path_name, char *gain_name)
     strlcat(gain_name, path_name, MAX_PATH_NAME_LEN);
 
     return ;
+}
+
+static struct audio_route *get_gain_aroute(struct audio_proxy *aproxy)
+{
+    return aproxy->aroute_gain ? aproxy->aroute_gain : aproxy->aroute;
 }
 
 static void add_usb_path_extn(
@@ -1921,7 +1936,7 @@ static void set_route(void *proxy, audio_usage ausage, device_type device, int m
     ALOGI("proxy-%s: routed to %s", __func__, path_name);
 
     make_gain(path_name, gain_name);
-    audio_route_apply_and_update_path(aproxy->aroute, gain_name);
+    audio_route_apply_and_update_path(get_gain_aroute(aproxy), gain_name);
     ALOGI("proxy-%s: set gain as %s", __func__, gain_name);
 
     pthread_rwlock_unlock(&aproxy->mixer_update_lock);
@@ -1955,7 +1970,7 @@ static void set_reroute(void *proxy, audio_usage old_ausage, device_type old_dev
     ALOGI("proxy-%s: unrouted %s", __func__, path_name);
 
     make_gain(path_name, gain_name);
-    audio_route_reset_and_update_path(aproxy->aroute, gain_name);
+    audio_route_reset_and_update_path(get_gain_aroute(aproxy), gain_name);
     ALOGI("proxy-%s: reset gain %s", __func__, gain_name);
 
     if ((strstr(path_name, "speaker") != NULL) && new_device == DEVICE_USB_HEADSET)
@@ -1993,7 +2008,7 @@ static void set_reroute(void *proxy, audio_usage old_ausage, device_type old_dev
         ALOGI("proxy-%s: routed %s", __func__, path_name);
 
         make_gain(path_name, gain_name);
-        audio_route_apply_and_update_path(aproxy->aroute, gain_name);
+        audio_route_apply_and_update_path(get_gain_aroute(aproxy), gain_name);
         ALOGI("proxy-%s: set gain as %s", __func__, gain_name);
     }
 
@@ -2021,7 +2036,7 @@ static void reset_route(void *proxy, audio_usage ausage, device_type device)
     ALOGI("proxy-%s: unrouted %s", __func__, path_name);
 
     make_gain(path_name, gain_name);
-    audio_route_reset_and_update_path(aproxy->aroute, gain_name);
+    audio_route_reset_and_update_path(get_gain_aroute(aproxy), gain_name);
     ALOGI("proxy-%s: reset gain %s", __func__, gain_name);
 
     pthread_rwlock_unlock(&aproxy->mixer_update_lock);
@@ -6108,6 +6123,19 @@ bool proxy_init_route(void *proxy, char *path)
                 aproxy->aroute = ar;
                 aproxy->xml_path = strdup(path);    // Save Mixer Paths XML File path
 
+                if (access(DEFAULT_MIXER_PATH DEFAULT_MIXER_GAIN_FILE, R_OK) == 0) {
+                    aproxy->aroute_gain = audio_route_init(MIXER_CARD0,
+                                                           DEFAULT_MIXER_PATH DEFAULT_MIXER_GAIN_FILE);
+                    if (aproxy->aroute_gain) {
+                        aproxy->gain_xml_path = strdup(DEFAULT_MIXER_PATH DEFAULT_MIXER_GAIN_FILE);
+                        ALOGI("proxy-%s: initialized gain audio route(%s)",
+                              __func__, aproxy->gain_xml_path);
+                    } else {
+                        ALOGW("proxy-%s: failed to init gain audio route(%s)",
+                              __func__, DEFAULT_MIXER_PATH DEFAULT_MIXER_GAIN_FILE);
+                    }
+                }
+
                 aproxy->active_playback_ausage   = AUSAGE_NONE;
                 aproxy->active_playback_device   = DEVICE_NONE;
                 aproxy->active_playback_modifier = MODIFIER_NONE;
@@ -6122,7 +6150,8 @@ bool proxy_init_route(void *proxy, char *path)
                 /* Create Mixer Control Update Thread */
                 pthread_rwlock_init(&aproxy->mixer_update_lock, NULL);
 
-                if (audio_route_missing_ctl(ar)) {
+                if (audio_route_missing_ctl(ar) ||
+                    (aproxy->aroute_gain && audio_route_missing_ctl(aproxy->aroute_gain))) {
                     pthread_create(&aproxy->mixer_update_thread, NULL, mixer_update_loop, aproxy);
                     ALOGI("proxy-%s: missing control found, update thread is created", __func__);
                 } else
@@ -6164,6 +6193,10 @@ void proxy_deinit_route(void *proxy)
     if (aproxy) {
         pthread_rwlock_wrlock(&aproxy->mixer_update_lock);
 
+        if (aproxy->aroute_gain) {
+            audio_route_free(aproxy->aroute_gain);
+            aproxy->aroute_gain = NULL;
+        }
         if (aproxy->aroute) {
             audio_route_free(aproxy->aroute);
             aproxy->aroute = NULL;
@@ -6176,6 +6209,8 @@ void proxy_deinit_route(void *proxy)
         pthread_rwlock_unlock(&aproxy->mixer_update_lock);
         pthread_rwlock_destroy(&aproxy->mixer_update_lock);
         free(aproxy->xml_path);
+        free(aproxy->gain_xml_path);
+        aproxy->gain_xml_path = NULL;
     }
     ALOGI("proxy-%s: closed Mixer & deinitialized audio route", __func__);
 

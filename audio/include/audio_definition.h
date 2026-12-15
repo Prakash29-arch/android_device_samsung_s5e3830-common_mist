@@ -27,6 +27,7 @@
 #define MAX_MIXER_LENGTH    256
 #define DEFAULT_MIXER_PATH  "/vendor/etc/"
 #define DEFAULT_MIXER_FILE  "mixer_paths.xml"
+#define DEFAULT_MIXER_GAIN_FILE "mixer_gains.xml"
 #define MIXER_PATH_INFO     "/proc/device-tree/sound/mixer-paths"
 
 /* Stream Status */
