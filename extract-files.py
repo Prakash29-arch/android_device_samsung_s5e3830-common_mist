@@ -28,6 +28,8 @@ namespace_imports = [
 ]
 
 blob_fixups: blob_fixups_user_type = {
+    'vendor/lib/lib_SoundAlive_play_plus_ver400.so': blob_fixup()
+        .add_needed('liblog.so'),
     'vendor/lib64/libcodec2_soft_ac4dec.so': blob_fixup()
         .replace_needed('libcodec2_soft_common.so', 'libcodec2_soft_common_sec.so'),
     'vendor/lib64/libcodec2_soft_eac3dec.so': blob_fixup()
