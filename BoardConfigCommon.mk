@@ -27,13 +27,27 @@ endif
 # Bluetooth
 BOARD_HAVE_BLUETOOTH := true
 
-# Filesystem
-TARGET_FS_CONFIG_GEN := $(COMMON_PATH)/configs/config.fs
-
 # Boot image
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_KERNEL_PAGESIZE := 2048
 BOARD_RAMDISK_USE_LZ4 ?= true
+
+# Codec2
+$(call soong_config_set,openmax,CHROMA_VALIGN,1)
+$(call soong_config_set_bool,openmax,DEC_USE_VIDEO_DECODER_USAGE,true)
+$(call soong_config_set_bool,openmax,MAINLINE_FEATURE_IN_SINCE_4_19,true)
+$(call soong_config_set_bool,openmax,UNSUPPORT_10BIT,true)
+$(call soong_config_set_bool,openmax,USE_CSC_FILTER,true)
+$(call soong_config_set_bool,openmax,USE_SINGLE_PLANE_IN_DRM,true)
+$(call soong_config_set_bool,openmax,USE_SMALL_SECURE_MEMORY,true)
+
+# Dexpreopt
+WITH_DEXPREOPT := true
+WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := false
+DONT_DEXPREOPT_PREBUILTS := false
+
+# Display
+TARGET_SCREEN_DENSITY := 450
 
 # DTBO
 BOARD_KERNEL_SEPARATED_DTBO := true
@@ -44,6 +58,8 @@ BOARD_SUPER_PARTITION_GROUPS := group_basic
 -include vendor/lineage/config/BoardConfigReservedSize.mk
 
 # Filesystem
+TARGET_FS_CONFIG_GEN := $(COMMON_PATH)/configs/config.fs
+
 BOARD_CACHEIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := erofs
@@ -77,22 +93,8 @@ $(call soong_config_set_bool,exynos_hwc,GRALLOC_VERSION3,true)
 $(call soong_config_set,exynos_hwc,libhdr_header_version,exynos9630)
 $(call soong_config_set,exynos_hwc,MINIMUM_DISPLAY_BRIGHTNESS,1)
 
-# Codec2
-$(call soong_config_set,openmax,CHROMA_VALIGN,1)
-$(call soong_config_set_bool,openmax,DEC_USE_VIDEO_DECODER_USAGE,true)
-$(call soong_config_set_bool,openmax,MAINLINE_FEATURE_IN_SINCE_4_19,true)
-$(call soong_config_set_bool,openmax,UNSUPPORT_10BIT,true)
-$(call soong_config_set_bool,openmax,USE_CSC_FILTER,true)
-$(call soong_config_set_bool,openmax,USE_SINGLE_PLANE_IN_DRM,true)
-$(call soong_config_set_bool,openmax,USE_SMALL_SECURE_MEMORY,true)
-
-# Display
-TARGET_SCREEN_DENSITY := 450
-
-# Dexpreopt
-WITH_DEXPREOPT := true
-WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := false
-DONT_DEXPREOPT_PREBUILTS := false
+# Init
+$(call soong_config_set,libinit,vendor_init_lib,//$(COMMON_PATH):libinit_s5e3830)
 
 # Kernel
 BOARD_KERNEL_IMAGE_NAME := Image
@@ -116,12 +118,6 @@ TARGET_SOC := s5e3830
 TARGET_NO_BOOTLOADER := true
 TARGET_NO_RADIOIMAGE := true
 
-# Init
-$(call soong_config_set,libinit,vendor_init_lib,//$(COMMON_PATH):libinit_s5e3830)
-
-# RIL
-$(call soong_config_set,cbd,protocol,sipc)
-
 # Properties
 TARGET_VENDOR_PROP += $(COMMON_PATH)/configs/props/vendor.prop
 
@@ -129,6 +125,9 @@ TARGET_VENDOR_PROP += $(COMMON_PATH)/configs/props/vendor.prop
 BOARD_INCLUDE_RECOVERY_DTBO := true
 BOARD_USES_FULL_RECOVERY_IMAGE := true
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
+
+# RIL
+$(call soong_config_set,cbd,protocol,sipc)
 
 # Security patch
 VENDOR_SECURITY_PATCH := 2026-05-05

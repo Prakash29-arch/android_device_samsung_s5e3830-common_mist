@@ -37,8 +37,77 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 # IMS
 $(call inherit-product, hardware/lineage/generic-ims/ims.mk)
 
+# LineageOS
+TARGET_EXCLUDE_ADB_ROOT := true
+TARGET_EXCLUDES_AUDIOFX := true
+TARGET_EXCLUDE_LOS_EXTRA_CLI_UTILS := true
+TARGET_SKIP_BACKUPTOOL := true
+
+$(call inherit-product, $(SRC_TARGET_DIR)/product/generic_system.mk)
+$(call inherit-product, vendor/lineage/config/common_full_phone.mk)
+
+# GApps
+$(call inherit-product-if-exists, vendor/gapps/arm64/arm64-vendor.mk)
+
+# Product identity
+PRODUCT_BRAND := samsung
+PRODUCT_MANUFACTURER := samsung
+PRODUCT_SYSTEM_BRAND := samsung
+PRODUCT_SYSTEM_MANUFACTURER := samsung
+PRODUCT_GMS_CLIENTID_BASE := android-samsung-ss
+
+# Audio
+$(call soong_config_set,samsungAudioVars,soundbooster_dsp_library,//vendor/samsung/s5e3830-common:lib_SoundBooster_ver1100)
+
+PRODUCT_PACKAGES += \
+    android.hardware.audio.effect@6.0-impl \
+    android.hardware.audio.service \
+    android.hardware.audio@6.0-impl \
+    android.hardware.bluetooth.audio-impl \
+    audio.bluetooth.default \
+    audio.primary.erd3830 \
+    audio.r_submix.default \
+    audio.usb.default \
+    libsamsungSoundbooster_plus.s5e3830 \
+    main_abox.s5e3830 \
+    SamsungDAP.s5e3830 \
+    SoundBoosterStage.s5e3830
+
+$(call soong_config_set_bool,android_hardware_audio,run_64bit,true)
+$(call soong_config_set_bool,exynos_audio,use_sec_audio_dynamic_nrec,true)
+
+PRODUCT_COPY_FILES += \
+    frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration.xml \
+    frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
+    $(foreach f,audio_effects.xml audio_policy_configuration.xml audio_policy_volumes.xml mixer_gains.xml usb_audio_policy_configuration.xml,\
+        $(COMMON_PATH)/configs/audio/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/$(f))
+
+# Bluetooth
+PRODUCT_PACKAGES += \
+    android.hardware.bluetooth@1.0-impl \
+    android.hardware.bluetooth@1.0-service
+
+# Camera
+PRODUCT_PACKAGES += \
+    libcamera_provider_shim.s5e3830
+
 # CAS
 TARGET_REQUIRES_HIDL_CAS_HAL := false
+
+# Codec2
+PRODUCT_PACKAGES += \
+    android.hardware.media.c2-service.exynos \
+    libc2filterplugin \
+    libExynosC2H263Dec \
+    libExynosC2H263Enc \
+    libExynosC2H264Dec \
+    libExynosC2H264Enc \
+    libExynosC2HevcDec \
+    libExynosC2HevcEnc \
+    libExynosC2Mpeg4Dec \
+    libExynosC2Mpeg4Enc \
+    libExynosC2Vp8Dec \
+    libExynosC2Vp8Enc
 
 # Display
 TARGET_SCREEN_HEIGHT := 2408
@@ -49,28 +118,62 @@ PRODUCT_PRODUCT_PROPERTIES += \
 
 $(call inherit-product-if-exists, vendor/langsdorff/patches/blur.mk)
 
+PRODUCT_PACKAGES += \
+    android.hardware.composer.hwc3-service.slsi \
+    android.hardware.graphics.allocator@4.0-impl \
+    android.hardware.graphics.allocator@4.0-service \
+    android.hardware.graphics.mapper@4.0-impl
+
 PRODUCT_COPY_FILES += \
     $(COMMON_PATH)/configs/display/display_port_129.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_port_129.xml
 
-# Audio - Effects - Dolby
+# Fingerprint
 PRODUCT_PACKAGES += \
-    SamsungDAP.s5e3830
+    android.hardware.biometrics.fingerprint-service.samsung
 
-# Audio - Effects - SoundBooster
-PRODUCT_PACKAGES += \
-    libsamsungSoundbooster_plus.s5e3830 \
-    SoundBoosterStage.s5e3830
+PRODUCT_COPY_FILES += \
+    $(COMMON_PATH)/configs/idc/uinput-sec-fp.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/uinput-sec-fp.idc \
+    $(COMMON_PATH)/configs/keylayout/uinput-sec-fp.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/uinput-sec-fp.kl
 
-# Camera
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.fingerprint.type=side \
+    ro.vendor.fingerprint.supports_gestures=true
+
+# Gatekeeper
+ifneq ($(TARGET_USES_KEYMASTER_HIDL),true)
 PRODUCT_PACKAGES += \
-    libcamera_provider_shim.s5e3830
+    android.hardware.gatekeeper-service.teegris
+endif
+
+# GNSS
+PRODUCT_PACKAGES += \
+    android.hardware.gnss@2.1-service.samsung
+
+# Health
+PRODUCT_PACKAGES += \
+    android.hardware.health-service.s5e3830 \
+    android.hardware.health-service.s5e3830-recovery \
+    vendor.lineage.health-service.default
+
+$(call soong_config_set,lineage_health,charging_control_charging_path,/sys/class/power_supply/battery/batt_slate_mode)
+$(call soong_config_set,lineage_health,charging_control_charging_enabled,0)
+$(call soong_config_set,lineage_health,charging_control_charging_disabled,1)
+$(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,false)
 
 # Init
 PRODUCT_PACKAGES += \
-    init.s5e3830-common.rc \
     init.baseband.rc \
     init.gps.rc \
+    init.s5e3830-common.rc \
     init.vendor.rilcommon.rc
+
+# Kernel
+PRODUCT_ENABLE_UFFD_GC := true
+PRODUCT_SET_DEBUGFS_RESTRICTIONS := true
+
+# Light
+PRODUCT_PACKAGES += \
+    android.hardware.light-service.samsung
 
 # Linker
 PRODUCT_COPY_FILES += \
@@ -184,8 +287,8 @@ PRODUCT_PACKAGES += \
     android.hardware.security.secureclock-V1-ndk.vendor \
     android.hardware.security.sharedsecret-V1-ndk.vendor \
     android.hardware.sensors-V2-ndk.vendor \
-    android.hardware.sensors@2.0.vendor \
     android.hardware.sensors@2.0-ScopedWakelock.vendor \
+    android.hardware.sensors@2.0.vendor \
     android.hardware.sensors@2.1.vendor \
     android.system.keystore2-V1-ndk.vendor \
     libaudioutils.vendor \
@@ -202,10 +305,17 @@ PRODUCT_PACKAGES += \
     libstagefright_foundation.vendor \
     libxml2.vendor
 
-# vndbinder context manager, only pulled in below shipping api level 30
+# Task profiles
+PRODUCT_COPY_FILES += \
+    $(COMMON_PATH)/configs/power/powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json \
+    $(COMMON_PATH)/configs/processgroup/task_profiles.json:$(TARGET_COPY_OUT_VENDOR)/etc/task_profiles.json
+
+# Thermal
 PRODUCT_PACKAGES += \
-    vndservice \
-    vndservicemanager
+    android.hardware.thermal-service.pixel
+
+PRODUCT_COPY_FILES += \
+    $(COMMON_PATH)/configs/thermal/thermal_info_config.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
 
 # USB
 PRODUCT_PACKAGES += \
@@ -215,112 +325,16 @@ PRODUCT_PACKAGES += \
 
 $(call soong_config_set,samsungUsbGadgetVars,gadget_name,13600000.dwc3)
 
-# Audio
-PRODUCT_PACKAGES += \
-    android.hardware.audio.effect@6.0-impl \
-    android.hardware.audio.service \
-    android.hardware.audio@6.0-impl \
-    android.hardware.bluetooth.audio-impl \
-    audio.bluetooth.default \
-    audio.primary.erd3830 \
-    audio.r_submix.default \
-    audio.usb.default \
-    main_abox.s5e3830
-
-$(call soong_config_set_bool,android_hardware_audio,run_64bit,true)
-$(call soong_config_set_bool,exynos_audio,use_sec_audio_dynamic_nrec,true)
-
-PRODUCT_COPY_FILES += \
-    frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration.xml \
-    frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
-    $(COMMON_PATH)/configs/audio/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml \
-    $(COMMON_PATH)/configs/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
-    $(COMMON_PATH)/configs/audio/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
-    $(COMMON_PATH)/configs/audio/mixer_gains.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_gains.xml \
-    $(COMMON_PATH)/configs/audio/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml
-
-# Bluetooth
-PRODUCT_PACKAGES += \
-    android.hardware.bluetooth@1.0-impl \
-    android.hardware.bluetooth@1.0-service
-
-# Display
-PRODUCT_PACKAGES += \
-    android.hardware.composer.hwc3-service.slsi \
-    android.hardware.graphics.allocator@4.0-service \
-    android.hardware.graphics.allocator@4.0-impl \
-    android.hardware.graphics.mapper@4.0-impl
-
-# Fingerprint
-PRODUCT_COPY_FILES += \
-    $(COMMON_PATH)/configs/idc/uinput-sec-fp.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/uinput-sec-fp.idc \
-    $(COMMON_PATH)/configs/keylayout/uinput-sec-fp.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/uinput-sec-fp.kl
-
-PRODUCT_VENDOR_PROPERTIES += \
-    ro.vendor.fingerprint.type=side \
-    ro.vendor.fingerprint.supports_gestures=true
-
-# Gatekeeper
-ifneq ($(TARGET_USES_KEYMASTER_HIDL),true)
-PRODUCT_PACKAGES += \
-    android.hardware.gatekeeper-service.teegris
-endif
-
-# GNSS
-PRODUCT_PACKAGES += \
-    android.hardware.gnss@2.1-service.samsung
-
-# Health
-PRODUCT_PACKAGES += \
-    android.hardware.health-service.s5e3830 \
-    android.hardware.health-service.s5e3830-recovery \
-    vendor.lineage.health-service.default
-
-$(call soong_config_set,lineage_health,charging_control_charging_path,/sys/class/power_supply/battery/batt_slate_mode)
-$(call soong_config_set,lineage_health,charging_control_charging_enabled,0)
-$(call soong_config_set,lineage_health,charging_control_charging_disabled,1)
-$(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,false)
-
-# Codec2
-PRODUCT_PACKAGES += \
-    android.hardware.media.c2-service.exynos \
-    libc2filterplugin \
-    libExynosC2H263Dec \
-    libExynosC2H263Enc \
-    libExynosC2H264Dec \
-    libExynosC2H264Enc \
-    libExynosC2HevcDec \
-    libExynosC2HevcEnc \
-    libExynosC2Mpeg4Dec \
-    libExynosC2Mpeg4Enc \
-    libExynosC2Vp8Dec \
-    libExynosC2Vp8Enc
-
-# Light
-PRODUCT_PACKAGES += \
-    android.hardware.light-service.samsung
-
-# Memtrack
-PRODUCT_PACKAGES += \
-    android.hardware.memtrack-service.exynos
-
-# RIL
-PRODUCT_PACKAGES += \
-    cbd \
-    secril_config_svc
-
-# Sensors
-PRODUCT_PACKAGES += \
-    android.hardware.sensors-service.samsung-multihal
-
 # Vibrator
 PRODUCT_PACKAGES += \
     android.hardware.vibrator-service.samsung
 
-# Wi-Fi
-PRODUCT_SOONG_NAMESPACES += \
-    hardware/samsung_slsi/scsc_wifibt/wpa_supplicant_lib
+# Vndbinder context manager, only pulled in below shipping api level 30
+PRODUCT_PACKAGES += \
+    vndservice \
+    vndservicemanager
 
+# Wi-Fi
 PRODUCT_PACKAGES += \
     android.hardware.wifi-service \
     hostapd \
@@ -334,106 +348,10 @@ PRODUCT_COPY_FILES += \
 PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.wifi.sap.interface=swlan0
 
-# NFC
-PRODUCT_SOONG_NAMESPACES += \
-    $(COMMON_PATH)/nfc
-
-PRODUCT_COPY_FILES += \
-    $(COMMON_PATH)/configs/nfc/libnfc-nci.conf:$(TARGET_COPY_OUT_PRODUCT)/etc/libnfc-nci.conf \
-    $(COMMON_PATH)/sku/permissions/unavail.android.hardware.nfc.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/sku_disabled/unavail.android.hardware.nfc.xml \
-    $(foreach f,android.hardware.nfc.xml android.hardware.nfc.hce.xml android.hardware.nfc.hcef.xml android.hardware.nfc.uicc.xml,\
-        $(COMMON_PATH)/configs/nfc/$(f):$(TARGET_COPY_OUT_ODM)/etc/permissions/$(f))
-
-# Overlays
-PRODUCT_PACKAGES += \
-    ApertureOverlay \
-    CarrierSettingsS5e3830Overlay \
-    FrameworkResOverlay \
-    LauncherOverlay \
-    LineageSDKOverlay \
-    SettingsOverlay \
-    SystemUIOverlay \
-    TelephonyOverlay \
-    UpdaterOverlay \
-    WifiOverlay
-
-# Permissions
-PRODUCT_COPY_FILES += \
-    frameworks/native/data/etc/android.hardware.audio.low_latency.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.audio.low_latency.xml \
-    frameworks/native/data/etc/android.hardware.bluetooth.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth.xml \
-    frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml \
-    frameworks/native/data/etc/android.hardware.camera.autofocus.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.autofocus.xml \
-    frameworks/native/data/etc/android.hardware.camera.flash-autofocus.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.flash-autofocus.xml \
-    frameworks/native/data/etc/android.hardware.camera.front.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.front.xml \
-    frameworks/native/data/etc/android.hardware.camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.xml \
-    frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.fingerprint.xml \
-    frameworks/native/data/etc/android.hardware.keystore.app_attest_key.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.keystore.app_attest_key.xml \
-    frameworks/native/data/etc/android.hardware.location.gps.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.location.gps.xml \
-    frameworks/native/data/etc/android.hardware.opengles.aep.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.opengles.aep.xml \
-    frameworks/native/data/etc/android.hardware.sensor.accelerometer.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.accelerometer.xml \
-    frameworks/native/data/etc/android.hardware.sensor.compass.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.compass.xml \
-    frameworks/native/data/etc/android.hardware.sensor.proximity.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.proximity.xml \
-    frameworks/native/data/etc/android.hardware.sensor.stepcounter.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.stepcounter.xml \
-    frameworks/native/data/etc/android.hardware.sensor.stepdetector.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.stepdetector.xml \
-    frameworks/native/data/etc/android.hardware.telephony.satellite.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.satellite.xml \
-    frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml \
-    frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.accessory.xml \
-    frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml \
-    frameworks/native/data/etc/android.hardware.wifi.direct.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.direct.xml \
-    frameworks/native/data/etc/android.hardware.wifi.passpoint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.passpoint.xml \
-    frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml \
-    frameworks/native/data/etc/android.software.device_id_attestation.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.device_id_attestation.xml \
-    frameworks/native/data/etc/android.software.ipsec_tunnels.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.ipsec_tunnels.xml \
-    frameworks/native/data/etc/android.software.midi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.midi.xml \
-    frameworks/native/data/etc/android.software.verified_boot.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.verified_boot.xml \
-    frameworks/native/data/etc/handheld_core_hardware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/handheld_core_hardware.xml \
-    frameworks/native/data/etc/android.hardware.vulkan.compute-0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.compute.xml \
-    frameworks/native/data/etc/android.hardware.vulkan.level-1.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.level.xml \
-    frameworks/native/data/etc/android.hardware.vulkan.version-1_3.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.version.xml \
-    frameworks/native/data/etc/android.software.opengles.deqp.level-2024-03-01.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.opengles.deqp.level.xml \
-    frameworks/native/data/etc/android.software.vulkan.deqp.level-2024-03-01.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.vulkan.deqp.level.xml
-
-# Power
-PRODUCT_PACKAGES += \
-    android.hardware.power-service.pixel-libperfmgr
-
-# Thermal
-PRODUCT_PACKAGES += \
-    android.hardware.thermal-service.pixel
-
-PRODUCT_COPY_FILES += \
-    $(COMMON_PATH)/configs/thermal/thermal_info_config.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
-
-# Task profiles
-PRODUCT_COPY_FILES += \
-    $(COMMON_PATH)/configs/power/powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json \
-    $(COMMON_PATH)/configs/processgroup/task_profiles.json:$(TARGET_COPY_OUT_VENDOR)/etc/task_profiles.json
-
-# Kernel
-PRODUCT_ENABLE_UFFD_GC := true
-PRODUCT_SET_DEBUGFS_RESTRICTIONS := true
-
-# Recovery
-PRODUCT_COPY_FILES += \
-    $(COMMON_PATH)/configs/init/init.recovery.s5e3830.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.s5e3830.rc
-
-PRODUCT_PACKAGES += \
-    watchdogd.recovery
-
-# OTA
-AB_OTA_UPDATER := false
-
-
-# Partitions
-PRODUCT_USE_DYNAMIC_PARTITIONS := true
-
-# Platform
-BOARD_SHIPPING_API_LEVEL := 33
-PRODUCT_SHIPPING_API_LEVEL := $(BOARD_SHIPPING_API_LEVEL)
-
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
     $(COMMON_PATH) \
+    $(COMMON_PATH)/hardware/nfc \
     hardware/google/interfaces \
     hardware/google/pixel \
     hardware/google/pixel/pixelstats \
@@ -444,4 +362,8 @@ PRODUCT_SOONG_NAMESPACES += \
     hardware/samsung_slsi-linaro/exynos \
     hardware/samsung_slsi-linaro/exynos/cpboot_v3 \
     hardware/samsung_slsi-linaro/exynos/gralloc/gralloc4 \
-    hardware/samsung_slsi-linaro/graphics
+    hardware/samsung_slsi-linaro/graphics \
+    hardware/samsung_slsi/scsc_wifibt/wpa_supplicant_lib
+
+# Proprietary blobs
+$(call inherit-product, vendor/samsung/s5e3830-common/s5e3830-common-vendor.mk)
