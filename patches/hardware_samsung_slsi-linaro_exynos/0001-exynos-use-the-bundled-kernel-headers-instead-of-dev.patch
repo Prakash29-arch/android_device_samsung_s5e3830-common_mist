@@ -1,0 +1,56 @@
+From fde3866f89146bcce1046a39098d9f12cd8a1581 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 16:52:22 +0000
+Subject: [PATCH 1/1] exynos: use the bundled kernel headers instead of
+ device_kernel_headers
+
+inline kernel builds swap device_kernel_headers for the raw headers
+generated from the kernel source. those shadow the bionic uapi
+headers (redefinition of sched_param) and lack the exynos media
+headers. export the bundled 5.10 headers and use them directly.
+---
+ kernel-5.10-headers/Android.bp | 5 +++++
+ libexynosutils/Android.bp      | 2 +-
+ libgdc/Android.bp              | 2 +-
+ 3 files changed, 7 insertions(+), 2 deletions(-)
+ create mode 100644 kernel-5.10-headers/Android.bp
+
+diff --git a/kernel-5.10-headers/Android.bp b/kernel-5.10-headers/Android.bp
+new file mode 100644
+index 0000000..f080836
+--- /dev/null
++++ b/kernel-5.10-headers/Android.bp
+@@ -0,0 +1,5 @@
++cc_library_headers {
++    name: "exynos_kernel_headers",
++    export_include_dirs: ["kernel-headers"],
++    vendor_available: true,
++}
+diff --git a/libexynosutils/Android.bp b/libexynosutils/Android.bp
+index 49c72a6..29df7b3 100644
+--- a/libexynosutils/Android.bp
++++ b/libexynosutils/Android.bp
+@@ -39,6 +39,6 @@ cc_library_shared {
+         "exynos_format_v4l2.c",
+     ],
+     header_libs: [
+-        "device_kernel_headers",
++        "exynos_kernel_headers",
+     ],
+ }
+diff --git a/libgdc/Android.bp b/libgdc/Android.bp
+index 2ad884a..2dc1954 100644
+--- a/libgdc/Android.bp
++++ b/libgdc/Android.bp
+@@ -35,7 +35,7 @@ cc_library_shared {
+     ],
+ 
+     header_libs: [
+-        "device_kernel_headers",
++        "exynos_kernel_headers",
+     ],
+ 
+     include_dirs: ["hardware/samsung_slsi-linaro/exynos/include"],
+-- 
+2.43.0
+

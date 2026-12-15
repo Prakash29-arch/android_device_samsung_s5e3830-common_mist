@@ -66,15 +66,3 @@ service vendor.hwcomposer-3 /vendor/bin/hw/android.hardware.composer.hwc3-servic
     capabilities SYS_NICE
     onrestart restart surfaceflinger
     task_profiles ProcessCapacityHigh
-
-on property:vendor.tzdaemon=Ready
-    start vendor.gatekeeper-default
-
-on property:vendor.tzts_daemon=Ready
-    start vendor.gatekeeper-default
-
-service vendor.gatekeeper-default /vendor/bin/hw/android.hardware.gatekeeper-service.teegris
-    override
-    class hal
-    user system
-    disabled

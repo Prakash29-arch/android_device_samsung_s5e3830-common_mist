@@ -1,0 +1,57 @@
+From 81439ceb7b85e7af63f0f1926ac9cb8e48f7a189 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 23:37:02 +0300
+Subject: [PATCH] codec2: use the bundled exynos kernel headers
+
+inline kernel builds swap device_kernel_headers for the raw headers
+generated from the kernel source, which lack videodev2_exynos_media.h
+and break libExynosC2MediaUtils and libExynosVideoApi2. use the
+bundled 5.10 headers from exynos_kernel_headers instead.
+---
+ Android.bp                              | 2 +-
+ osal/Android.bp                         | 2 +-
+ videocodec/libExynosVideoApi/Android.bp | 2 +-
+ 3 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/Android.bp b/Android.bp
+index 14ade45..7375208 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -30,7 +30,7 @@ cc_library_headers {
+     header_libs: [
+         "libsystem_headers",
+         "libcutils_headers",
+-        "device_kernel_headers",
++        "exynos_kernel_headers",
+     ],
+     export_header_lib_headers: [
+         "libsystem_headers",
+diff --git a/osal/Android.bp b/osal/Android.bp
+index 484a590..fadc778 100644
+--- a/osal/Android.bp
++++ b/osal/Android.bp
+@@ -44,7 +44,7 @@ cc_library_static {
+     ],
+ 
+     header_libs: [
+-        "device_kernel_headers",
++        "exynos_kernel_headers",
+     ],
+     srcs: [
+         "ExynosMediaUtils.cpp",
+diff --git a/videocodec/libExynosVideoApi/Android.bp b/videocodec/libExynosVideoApi/Android.bp
+index 80a159f..b605010 100644
+--- a/videocodec/libExynosVideoApi/Android.bp
++++ b/videocodec/libExynosVideoApi/Android.bp
+@@ -68,7 +68,7 @@ cc_library_static {
+     }),
+ 
+     header_libs: [
+-        "device_kernel_headers",
++        "exynos_kernel_headers",
+         "libexynos_videoapi_headers",
+         "libexynos_headers",
+     ],
+-- 
+2.56.0
+

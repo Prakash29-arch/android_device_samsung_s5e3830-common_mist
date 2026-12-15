@@ -1,0 +1,28 @@
+From af2e62a6ab345df38cbffbcf73cb25682021c05d Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 16:52:22 +0000
+Subject: [PATCH 1/3] libhwc2.1: use the bundled exynos kernel headers
+
+inline kernel builds swap device_kernel_headers for the raw headers
+generated from the kernel source, which redefine sched_param and lack
+videodev2_exynos_media.h. use the bundled 5.10 headers instead.
+---
+ base/libhwc2.1/Android.bp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/base/libhwc2.1/Android.bp b/base/libhwc2.1/Android.bp
+index 3c120e1..9d2bf2b 100644
+--- a/base/libhwc2.1/Android.bp
++++ b/base/libhwc2.1/Android.bp
+@@ -114,7 +114,7 @@ cc_defaults {
+ 
+     header_libs: [
+         "libhdr10p_meta_interface_header",
+-        "device_kernel_headers",
++        "exynos_kernel_headers",
+         "libhardware_legacy_headers",
+         "libbinder_headers",
+         "libexynos_headers",
+-- 
+2.56.0
+

@@ -1,0 +1,166 @@
+From 2ae34ba5270e5bcbbad2a9db8100c2001477a76d Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 17:34:43 +0300
+Subject: [PATCH 2/5] wallpaper: show static wallpapers unscaled
+
+the exynos 850 dpu can't scale layers, so a scaled wallpaper falls back
+to the gpu or the m2m scaler on the home screen. the cropper rarely
+matches the portrait display, WallpaperService shrinks a surface that
+is a few pixels larger, and the default wallpaper skips the cropper.
+
+fit the portrait crop to the display for any image size, keep a surface
+less than a percent larger than the display 1:1 and draw the default
+wallpaper at the portrait display size.
+---
+ .../service/wallpaper/WallpaperService.java   |  4 +-
+ .../systemui/wallpapers/ImageWallpaper.java   | 16 ++++++-
+ .../server/wallpaper/WallpaperCropper.java    | 43 +++++++++++++------
+ .../server/wm/WallpaperController.java        |  4 +-
+ 4 files changed, 50 insertions(+), 17 deletions(-)
+
+diff --git a/core/java/android/service/wallpaper/WallpaperService.java b/core/java/android/service/wallpaper/WallpaperService.java
+index f65d5d13e33c..048ff7f36014 100644
+--- a/core/java/android/service/wallpaper/WallpaperService.java
++++ b/core/java/android/service/wallpaper/WallpaperService.java
+@@ -1308,9 +1308,11 @@ public abstract class WallpaperService extends Service {
+                         mLayout.height = myHeight;
+                         mLayout.flags &= ~WindowManager.LayoutParams.FLAG_SCALED;
+                     } else {
+-                        final float layoutScale = Math.max(
++                        float layoutScale = Math.max(
+                                 maxBounds.width() / (float) myWidth,
+                                 maxBounds.height() / (float) myHeight);
++                        // the dpu can't scale layers, keep a slightly larger surface 1:1
++                        if (layoutScale < 1f && layoutScale > 0.99f) layoutScale = 1f;
+                         mLayout.width = (int) (myWidth * layoutScale + .5f);
+                         mLayout.height = (int) (myHeight * layoutScale + .5f);
+                         mLayout.flags |= WindowManager.LayoutParams.FLAG_SCALED;
+diff --git a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
+index 95f086694658..5f0e1f9cd8f4 100644
+--- a/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
++++ b/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
+@@ -26,6 +26,7 @@ import android.app.WallpaperManager;
+ import android.content.Context;
+ import android.graphics.Bitmap;
+ import android.graphics.Canvas;
++import android.graphics.Paint;
+ import android.graphics.RecordingCanvas;
+ import android.graphics.Rect;
+ import android.graphics.RectF;
+@@ -36,6 +37,7 @@ import android.os.Looper;
+ import android.os.Trace;
+ import android.service.wallpaper.WallpaperService;
+ import android.util.Log;
++import android.view.Display;
+ import android.view.Surface;
+ import android.view.SurfaceHolder;
+ 
+@@ -194,6 +196,18 @@ public class ImageWallpaper extends WallpaperService {
+                     mUserTracker.getUserId());
+             int width = Math.max(MIN_SURFACE_WIDTH, dimensions.width());
+             int height = Math.max(MIN_SURFACE_HEIGHT, dimensions.height());
++            // the default wallpaper skips the cropper, fit it to the portrait display here
++            if (getDisplayContext().getDisplayId() == Display.DEFAULT_DISPLAY
++                    && mWallpaperManager.peekBitmapDimensionsAsUser(getSourceFlag(), false,
++                            mUserTracker.getUserId()) == null) {
++                Rect display = mWindowManagerProvider.getWindowManager(getDisplayContext())
++                        .getMaximumWindowMetrics().getBounds();
++                float scale = Math.max(
++                        (float) Math.min(display.width(), display.height()) / width,
++                        (float) Math.max(display.width(), display.height()) / height);
++                width = Math.round(width * scale);
++                height = Math.round(height * scale);
++            }
+             mSurfaceHolder.setFixedSize(width, height);
+ 
+             getDisplayContext().getSystemService(DisplayManager.class)
+@@ -298,7 +312,7 @@ public class ImageWallpaper extends WallpaperService {
+             if (canvas != null) {
+                 Rect dest = mSurfaceHolder.getSurfaceFrame();
+                 try {
+-                    canvas.drawBitmap(bitmap, null, dest, null);
++                    canvas.drawBitmap(bitmap, null, dest, new Paint(Paint.FILTER_BITMAP_FLAG));
+                     mDrawn = true;
+                 } finally {
+                     surface.unlockCanvasAndPost(canvas);
+diff --git a/services/core/java/com/android/server/wallpaper/WallpaperCropper.java b/services/core/java/com/android/server/wallpaper/WallpaperCropper.java
+index 77b814b2bcdd..855c3cd1ad63 100644
+--- a/services/core/java/com/android/server/wallpaper/WallpaperCropper.java
++++ b/services/core/java/com/android/server/wallpaper/WallpaperCropper.java
+@@ -654,18 +654,29 @@ public class WallpaperCropper {
+                     || cropHint.width() > GLHelper.getMaxTextureSize();
+ 
+             float sampleSize = Float.MAX_VALUE;
+-            // If all crops for all orientations have more width and height in pixel
+-            // than the display for this orientation, downsample the image
+-            for (int i = 0; i < defaultCrops.size(); i++) {
+-                int orientation = defaultCrops.keyAt(i);
+-                Rect crop = defaultCrops.valueAt(i);
+-                Point displayForThisOrientation = mWallpaperDisplayHelper
+-                        .getDefaultDisplaySizes().get(orientation);
+-                if (displayForThisOrientation == null) continue;
+-                float sampleSizeForThisOrientation = Math.max(1f, Math.min(
+-                        (float) crop.width() / displayForThisOrientation.x,
+-                        (float) crop.height() / displayForThisOrientation.y));
+-                sampleSize = Math.min(sampleSize, sampleSizeForThisOrientation);
++            Rect portraitCrop = defaultCrops.get(ORIENTATION_PORTRAIT);
++            Point portraitDisplay = mWallpaperDisplayHelper.getDefaultDisplaySizes()
++                    .get(ORIENTATION_PORTRAIT);
++            // the dpu can't scale layers, so fit the portrait crop to the display 1:1
++            final boolean fitPortrait = portraitCrop != null && portraitDisplay != null;
++            if (fitPortrait) {
++                sampleSize = Math.min(
++                        (float) portraitCrop.width() / portraitDisplay.x,
++                        (float) portraitCrop.height() / portraitDisplay.y);
++            } else {
++                // If all crops for all orientations have more width and height in pixel
++                // than the display for this orientation, downsample the image
++                for (int i = 0; i < defaultCrops.size(); i++) {
++                    int orientation = defaultCrops.keyAt(i);
++                    Rect crop = defaultCrops.valueAt(i);
++                    Point displayForThisOrientation = mWallpaperDisplayHelper
++                            .getDefaultDisplaySizes().get(orientation);
++                    if (displayForThisOrientation == null) continue;
++                    float sampleSizeForThisOrientation = Math.max(1f, Math.min(
++                            (float) crop.width() / displayForThisOrientation.x,
++                            (float) crop.height() / displayForThisOrientation.y));
++                    sampleSize = Math.min(sampleSize, sampleSizeForThisOrientation);
++                }
+             }
+             // If the total crop has more width or height than either the max texture size
+             // or twice the largest display dimension, downsample the image
+@@ -675,8 +686,12 @@ public class WallpaperCropper {
+             float minimumSampleSize = Math.max(1f, Math.max(
+                     (float) cropHint.height() / maxCropSize,
+                     (float) cropHint.width()) / maxCropSize);
+-            sampleSize = Math.max(sampleSize, minimumSampleSize);
+-            needScale = sampleSize > 1f;
++            if (minimumSampleSize > 1f) {
++                sampleSize = Math.max(sampleSize, minimumSampleSize);
++            }
++            // a few pixels larger than the display, rounding must not leave it smaller
++            if (fitPortrait) sampleSize *= 0.999f;
++            needScale = sampleSize != 1f;
+ 
+             if (DEBUG_CROP) {
+                 Slog.v(TAG, "crop: w=" + cropHint.width() + " h=" + cropHint.height());
+diff --git a/services/core/java/com/android/server/wm/WallpaperController.java b/services/core/java/com/android/server/wm/WallpaperController.java
+index c00c91d6fd42..93c129968f7a 100644
+--- a/services/core/java/com/android/server/wm/WallpaperController.java
++++ b/services/core/java/com/android/server/wm/WallpaperController.java
+@@ -302,9 +302,11 @@ class WallpaperController {
+          * The values cropZoom, cropOffsetX and cropOffsetY are only used if multiCrop is true.
+          * Zoom and offsets to be applied in order to show wallpaperFrame on screen.
+          */
+-        final float cropZoom = wallpaperFrame.isEmpty() ? 1f : scaleHeight
++        float cropZoom = wallpaperFrame.isEmpty() ? 1f : scaleHeight
+                 ? (float) screenHeight / frameHeight / wallpaperWin.mVScale
+                 : (float) screenWidth / frameWidth / wallpaperWin.mHScale;
++        // the dpu can't scale layers, show a crop slightly larger than the screen 1:1
++        if (cropZoom < 1f && cropZoom > 0.99f) cropZoom = 1f;
+ 
+         // The dimensions of the frame, without the additional width or height for parallax.
+         float w = scaleHeight ? frameHeight * screenRatio : frameWidth;
+-- 
+2.43.0
+

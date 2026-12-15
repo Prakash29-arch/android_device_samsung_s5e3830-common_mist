@@ -1,0 +1,839 @@
+From ecd99aad93c555a1ea4ec347ef30a642c7e13b62 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 19:44:36 +0000
+Subject: [PATCH 1/2] settings: add a pocket detection switch to display
+
+the pocket service reads pocket_judge from system settings and has no
+ui. add a switch under display, off by default like crdroid, with the
+crdroid strings.
+---
+ res/values-ar-rSA/pocket_strings.xml          | 10 +++++
+ res/values-az-rAZ/pocket_strings.xml          | 10 +++++
+ res/values-be-rBY/pocket_strings.xml          | 10 +++++
+ res/values-bg-rBG/pocket_strings.xml          | 10 +++++
+ res/values-bn-rBD/pocket_strings.xml          | 10 +++++
+ res/values-ca-rES/pocket_strings.xml          | 10 +++++
+ res/values-cs-rCZ/pocket_strings.xml          | 10 +++++
+ res/values-da-rDK/pocket_strings.xml          | 10 +++++
+ res/values-de-rDE/pocket_strings.xml          | 10 +++++
+ res/values-el-rGR/pocket_strings.xml          | 10 +++++
+ res/values-es-rES/pocket_strings.xml          | 10 +++++
+ res/values-es-rVE/pocket_strings.xml          | 10 +++++
+ res/values-et-rEE/pocket_strings.xml          | 10 +++++
+ res/values-fa-rIR/pocket_strings.xml          | 10 +++++
+ res/values-fi-rFI/pocket_strings.xml          | 10 +++++
+ res/values-fr-rFR/pocket_strings.xml          | 10 +++++
+ res/values-hr-rHR/pocket_strings.xml          | 10 +++++
+ res/values-hu-rHU/pocket_strings.xml          | 10 +++++
+ res/values-in-rID/pocket_strings.xml          | 10 +++++
+ res/values-it-rIT/pocket_strings.xml          | 10 +++++
+ res/values-iw-rIL/pocket_strings.xml          | 10 +++++
+ res/values-ja-rJP/pocket_strings.xml          | 10 +++++
+ res/values-ko-rKR/pocket_strings.xml          | 10 +++++
+ res/values-ku-rTR/pocket_strings.xml          | 10 +++++
+ res/values-nl-rNL/pocket_strings.xml          | 10 +++++
+ res/values-pl-rPL/pocket_strings.xml          | 10 +++++
+ res/values-pt-rBR/pocket_strings.xml          | 10 +++++
+ res/values-pt-rPT/pocket_strings.xml          | 10 +++++
+ res/values-ro-rRO/pocket_strings.xml          | 10 +++++
+ res/values-ru-rRU/pocket_strings.xml          | 10 +++++
+ res/values-sk-rSK/pocket_strings.xml          | 10 +++++
+ res/values-sl-rSI/pocket_strings.xml          | 10 +++++
+ res/values-sr-rCS/pocket_strings.xml          | 10 +++++
+ res/values-sv-rSE/pocket_strings.xml          | 10 +++++
+ res/values-ta-rIN/pocket_strings.xml          | 10 +++++
+ res/values-tr-rTR/pocket_strings.xml          | 10 +++++
+ res/values-uk-rUA/pocket_strings.xml          | 10 +++++
+ res/values-ur-rPK/pocket_strings.xml          | 10 +++++
+ res/values-vi-rVN/pocket_strings.xml          | 10 +++++
+ res/values-zh-rCN/pocket_strings.xml          | 10 +++++
+ res/values-zh-rTW/pocket_strings.xml          | 10 +++++
+ res/values/pocket_strings.xml                 | 10 +++++
+ res/xml/display_settings.xml                  |  6 +++
+ .../PocketJudgePreferenceController.java      | 43 +++++++++++++++++++
+ 44 files changed, 469 insertions(+)
+ create mode 100644 res/values-ar-rSA/pocket_strings.xml
+ create mode 100644 res/values-az-rAZ/pocket_strings.xml
+ create mode 100644 res/values-be-rBY/pocket_strings.xml
+ create mode 100644 res/values-bg-rBG/pocket_strings.xml
+ create mode 100644 res/values-bn-rBD/pocket_strings.xml
+ create mode 100644 res/values-ca-rES/pocket_strings.xml
+ create mode 100644 res/values-cs-rCZ/pocket_strings.xml
+ create mode 100644 res/values-da-rDK/pocket_strings.xml
+ create mode 100644 res/values-de-rDE/pocket_strings.xml
+ create mode 100644 res/values-el-rGR/pocket_strings.xml
+ create mode 100644 res/values-es-rES/pocket_strings.xml
+ create mode 100644 res/values-es-rVE/pocket_strings.xml
+ create mode 100644 res/values-et-rEE/pocket_strings.xml
+ create mode 100644 res/values-fa-rIR/pocket_strings.xml
+ create mode 100644 res/values-fi-rFI/pocket_strings.xml
+ create mode 100644 res/values-fr-rFR/pocket_strings.xml
+ create mode 100644 res/values-hr-rHR/pocket_strings.xml
+ create mode 100644 res/values-hu-rHU/pocket_strings.xml
+ create mode 100644 res/values-in-rID/pocket_strings.xml
+ create mode 100644 res/values-it-rIT/pocket_strings.xml
+ create mode 100644 res/values-iw-rIL/pocket_strings.xml
+ create mode 100644 res/values-ja-rJP/pocket_strings.xml
+ create mode 100644 res/values-ko-rKR/pocket_strings.xml
+ create mode 100644 res/values-ku-rTR/pocket_strings.xml
+ create mode 100644 res/values-nl-rNL/pocket_strings.xml
+ create mode 100644 res/values-pl-rPL/pocket_strings.xml
+ create mode 100644 res/values-pt-rBR/pocket_strings.xml
+ create mode 100644 res/values-pt-rPT/pocket_strings.xml
+ create mode 100644 res/values-ro-rRO/pocket_strings.xml
+ create mode 100644 res/values-ru-rRU/pocket_strings.xml
+ create mode 100644 res/values-sk-rSK/pocket_strings.xml
+ create mode 100644 res/values-sl-rSI/pocket_strings.xml
+ create mode 100644 res/values-sr-rCS/pocket_strings.xml
+ create mode 100644 res/values-sv-rSE/pocket_strings.xml
+ create mode 100644 res/values-ta-rIN/pocket_strings.xml
+ create mode 100644 res/values-tr-rTR/pocket_strings.xml
+ create mode 100644 res/values-uk-rUA/pocket_strings.xml
+ create mode 100644 res/values-ur-rPK/pocket_strings.xml
+ create mode 100644 res/values-vi-rVN/pocket_strings.xml
+ create mode 100644 res/values-zh-rCN/pocket_strings.xml
+ create mode 100644 res/values-zh-rTW/pocket_strings.xml
+ create mode 100644 res/values/pocket_strings.xml
+ create mode 100644 src/com/android/settings/display/PocketJudgePreferenceController.java
+
+diff --git a/res/values-ar-rSA/pocket_strings.xml b/res/values-ar-rSA/pocket_strings.xml
+new file mode 100644
+index 00000000000..418109ab29c
+--- /dev/null
++++ b/res/values-ar-rSA/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">إستشعار الجيب</string>
++    <string name="pocket_judge_summary">الغاء تفعيل الشاشة و أزرار الإدخال عندما يكون الجهاز في الجيب</string>
++</resources>
+diff --git a/res/values-az-rAZ/pocket_strings.xml b/res/values-az-rAZ/pocket_strings.xml
+new file mode 100644
+index 00000000000..8a2d37f136d
+--- /dev/null
++++ b/res/values-az-rAZ/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Cib aşkarlanması</string>
++    <string name="pocket_judge_summary">Cihaz Cibdə olduqda ekran və düymə girişlərini bloklayın</string>
++</resources>
+diff --git a/res/values-be-rBY/pocket_strings.xml b/res/values-be-rBY/pocket_strings.xml
+new file mode 100644
+index 00000000000..2617ab65c28
+--- /dev/null
++++ b/res/values-be-rBY/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Рэжым \"У кішэні\"</string>
++    <string name="pocket_judge_summary">Блакаваць экран і кнопкі, калі прылада знаходзіцца ў кішэні</string>
++</resources>
+diff --git a/res/values-bg-rBG/pocket_strings.xml b/res/values-bg-rBG/pocket_strings.xml
+new file mode 100644
+index 00000000000..0cc5a399d89
+--- /dev/null
++++ b/res/values-bg-rBG/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Разпознаване при носене</string>
++    <string name="pocket_judge_summary">Изключване на екрана и бутоните, когато устройството е в джоба</string>
++</resources>
+diff --git a/res/values-bn-rBD/pocket_strings.xml b/res/values-bn-rBD/pocket_strings.xml
+new file mode 100644
+index 00000000000..9437d4e1a09
+--- /dev/null
++++ b/res/values-bn-rBD/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">পকেট সনাক্তকরণ</string>
++    <string name="pocket_judge_summary">ডিভাইস পকেটে থাকা অবস্থায় স্ক্রিন এবং বাটনের ইনপুটগুলি ব্লক করুন</string>
++</resources>
+diff --git a/res/values-ca-rES/pocket_strings.xml b/res/values-ca-rES/pocket_strings.xml
+new file mode 100644
+index 00000000000..4f8482c7940
+--- /dev/null
++++ b/res/values-ca-rES/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Detecció de butxaca</string>
++    <string name="pocket_judge_summary">Bloqueja les entrades de pantalla i de botó quan el dispositiu es troba a la butxaca</string>
++</resources>
+diff --git a/res/values-cs-rCZ/pocket_strings.xml b/res/values-cs-rCZ/pocket_strings.xml
+new file mode 100644
+index 00000000000..354de36a55e
+--- /dev/null
++++ b/res/values-cs-rCZ/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Detekce uložení v\u00a0kapse</string>
++    <string name="pocket_judge_summary">Blokovat obrazovku a\u00a0hardwarová tlačítka, když je zařízení v\u00a0kapse</string>
++</resources>
+diff --git a/res/values-da-rDK/pocket_strings.xml b/res/values-da-rDK/pocket_strings.xml
+new file mode 100644
+index 00000000000..6825b30992e
+--- /dev/null
++++ b/res/values-da-rDK/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Lommeregistrering</string>
++    <string name="pocket_judge_summary">Blokér skærm- og knapinput, når enheden er i en lommen</string>
++</resources>
+diff --git a/res/values-de-rDE/pocket_strings.xml b/res/values-de-rDE/pocket_strings.xml
+new file mode 100644
+index 00000000000..28f3935516d
+--- /dev/null
++++ b/res/values-de-rDE/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Taschenerkennung</string>
++    <string name="pocket_judge_summary">Bildschirm- und Tasteneingaben blockieren, wenn das Gerät in der Tasche steckt</string>
++</resources>
+diff --git a/res/values-el-rGR/pocket_strings.xml b/res/values-el-rGR/pocket_strings.xml
+new file mode 100644
+index 00000000000..c0b7a333d77
+--- /dev/null
++++ b/res/values-el-rGR/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Ανίχνευση τσέπης</string>
++    <string name="pocket_judge_summary">Μπλοκάρισμα οθόνης και πλήκτρων όταν η συσκευή είναι στην τσέπη</string>
++</resources>
+diff --git a/res/values-es-rES/pocket_strings.xml b/res/values-es-rES/pocket_strings.xml
+new file mode 100644
+index 00000000000..08fd5d1d6aa
+--- /dev/null
++++ b/res/values-es-rES/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Detección de bolsillo</string>
++    <string name="pocket_judge_summary">Bloquear pantalla y botones cuando el dispositivo esté en un bolsillo</string>
++</resources>
+diff --git a/res/values-es-rVE/pocket_strings.xml b/res/values-es-rVE/pocket_strings.xml
+new file mode 100644
+index 00000000000..08fd5d1d6aa
+--- /dev/null
++++ b/res/values-es-rVE/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Detección de bolsillo</string>
++    <string name="pocket_judge_summary">Bloquear pantalla y botones cuando el dispositivo esté en un bolsillo</string>
++</resources>
+diff --git a/res/values-et-rEE/pocket_strings.xml b/res/values-et-rEE/pocket_strings.xml
+new file mode 100644
+index 00000000000..7ede5c64ae5
+--- /dev/null
++++ b/res/values-et-rEE/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Taskutuvastus</string>
++    <string name="pocket_judge_summary">Blokeeri ekraan ja nupusisendid, kui seade on taskus</string>
++</resources>
+diff --git a/res/values-fa-rIR/pocket_strings.xml b/res/values-fa-rIR/pocket_strings.xml
+new file mode 100644
+index 00000000000..4cb1a00eef0
+--- /dev/null
++++ b/res/values-fa-rIR/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">تشخیص قرارگیری گوشی در جیب</string>
++    <string name="pocket_judge_summary">قطع عملکرد صفحه نمایش و دکمه‌های ورودی هنگامی که دستگاه در جیب است</string>
++</resources>
+diff --git a/res/values-fi-rFI/pocket_strings.xml b/res/values-fi-rFI/pocket_strings.xml
+new file mode 100644
+index 00000000000..3cc9a86f5c1
+--- /dev/null
++++ b/res/values-fi-rFI/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Taskun tunnistus</string>
++    <string name="pocket_judge_summary">Estä näyttö ja painikkeet, kun laite on taskussa</string>
++</resources>
+diff --git a/res/values-fr-rFR/pocket_strings.xml b/res/values-fr-rFR/pocket_strings.xml
+new file mode 100644
+index 00000000000..0d110b68432
+--- /dev/null
++++ b/res/values-fr-rFR/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Détection de mise en poche</string>
++    <string name="pocket_judge_summary">Bloquer l\'utilisation des boutons ou de l\'écran lorsque l\'appareil est dans la poche</string>
++</resources>
+diff --git a/res/values-hr-rHR/pocket_strings.xml b/res/values-hr-rHR/pocket_strings.xml
+new file mode 100644
+index 00000000000..c5b97b837fb
+--- /dev/null
++++ b/res/values-hr-rHR/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Otkrivanje uređaja u džepu</string>
++    <string name="pocket_judge_summary">Blokirajte unose zaslona i tipki kad je uređaj u džepu</string>
++</resources>
+diff --git a/res/values-hu-rHU/pocket_strings.xml b/res/values-hu-rHU/pocket_strings.xml
+new file mode 100644
+index 00000000000..0908684919e
+--- /dev/null
++++ b/res/values-hu-rHU/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Zsebérzékelés</string>
++    <string name="pocket_judge_summary">A képernyő és a gombok általi véletlen bevitelek blokkolása, ha a készülék a zsebben van</string>
++</resources>
+diff --git a/res/values-in-rID/pocket_strings.xml b/res/values-in-rID/pocket_strings.xml
+new file mode 100644
+index 00000000000..786c3b5276b
+--- /dev/null
++++ b/res/values-in-rID/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Deteksi Saku</string>
++    <string name="pocket_judge_summary">Blokir sentuh tombol dan layar saat perangkat berada dalam saku</string>
++</resources>
+diff --git a/res/values-it-rIT/pocket_strings.xml b/res/values-it-rIT/pocket_strings.xml
+new file mode 100644
+index 00000000000..aa48a763f63
+--- /dev/null
++++ b/res/values-it-rIT/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Rilevamento tasca</string>
++    <string name="pocket_judge_summary">Blocca lo schermo e gli input dei pulsanti quando il dispositivo è nella tasca</string>
++</resources>
+diff --git a/res/values-iw-rIL/pocket_strings.xml b/res/values-iw-rIL/pocket_strings.xml
+new file mode 100644
+index 00000000000..7dba99a390b
+--- /dev/null
++++ b/res/values-iw-rIL/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">זיהוי כיס</string>
++    <string name="pocket_judge_summary">חסום קלט מהמסך ומהלחצנים כאשר המכשיר נמצא בכיס</string>
++</resources>
+diff --git a/res/values-ja-rJP/pocket_strings.xml b/res/values-ja-rJP/pocket_strings.xml
+new file mode 100644
+index 00000000000..92351ce9b09
+--- /dev/null
++++ b/res/values-ja-rJP/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">ポケット検出</string>
++    <string name="pocket_judge_summary">ポケットに入っている時にタッチやボタン入力を無効化します</string>
++</resources>
+diff --git a/res/values-ko-rKR/pocket_strings.xml b/res/values-ko-rKR/pocket_strings.xml
+new file mode 100644
+index 00000000000..584adda5e26
+--- /dev/null
++++ b/res/values-ko-rKR/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">주머니 감지</string>
++    <string name="pocket_judge_summary">기기가 주머니에 있을 때 화면 및 버튼 입력 방지</string>
++</resources>
+diff --git a/res/values-ku-rTR/pocket_strings.xml b/res/values-ku-rTR/pocket_strings.xml
+new file mode 100644
+index 00000000000..cfe3270acf2
+--- /dev/null
++++ b/res/values-ku-rTR/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Pocket detection</string>
++    <string name="pocket_judge_summary">Block screen and button inputs when device is in pocket</string>
++</resources>
+diff --git a/res/values-nl-rNL/pocket_strings.xml b/res/values-nl-rNL/pocket_strings.xml
+new file mode 100644
+index 00000000000..da1695b2e3d
+--- /dev/null
++++ b/res/values-nl-rNL/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Broekzak detectie</string>
++    <string name="pocket_judge_summary">Scherm en toetsaanrakingen blokkeren wanneer het apparaat in de broekzak zit</string>
++</resources>
+diff --git a/res/values-pl-rPL/pocket_strings.xml b/res/values-pl-rPL/pocket_strings.xml
+new file mode 100644
+index 00000000000..1f33be47418
+--- /dev/null
++++ b/res/values-pl-rPL/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Tryb kieszonkowy</string>
++    <string name="pocket_judge_summary">Zablokuj funkcję ekranu i przycisków, gdy urządzenie jest w kieszeni</string>
++</resources>
+diff --git a/res/values-pt-rBR/pocket_strings.xml b/res/values-pt-rBR/pocket_strings.xml
+new file mode 100644
+index 00000000000..7461583b195
+--- /dev/null
++++ b/res/values-pt-rBR/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Detecção no bolso</string>
++    <string name="pocket_judge_summary">Bloquear a tela e os botões quando o dispositivo estiver no bolso</string>
++</resources>
+diff --git a/res/values-pt-rPT/pocket_strings.xml b/res/values-pt-rPT/pocket_strings.xml
+new file mode 100644
+index 00000000000..dabf2262a84
+--- /dev/null
++++ b/res/values-pt-rPT/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Deteção de bolso</string>
++    <string name="pocket_judge_summary">Bloquear o ecrã e os botões quando o dispositivo estiver no bolso</string>
++</resources>
+diff --git a/res/values-ro-rRO/pocket_strings.xml b/res/values-ro-rRO/pocket_strings.xml
+new file mode 100644
+index 00000000000..fc4fe868fbf
+--- /dev/null
++++ b/res/values-ro-rRO/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Detectare buzunar</string>
++    <string name="pocket_judge_summary">Blocare ecran și butoane atunci când dispozitivul este în buzunar</string>
++</resources>
+diff --git a/res/values-ru-rRU/pocket_strings.xml b/res/values-ru-rRU/pocket_strings.xml
+new file mode 100644
+index 00000000000..bb8ba6d9fee
+--- /dev/null
++++ b/res/values-ru-rRU/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Режим «В кармане»</string>
++    <string name="pocket_judge_summary">Блокировать экран и кнопки, когда устройство находится в кармане</string>
++</resources>
+diff --git a/res/values-sk-rSK/pocket_strings.xml b/res/values-sk-rSK/pocket_strings.xml
+new file mode 100644
+index 00000000000..7c59f0862ff
+--- /dev/null
++++ b/res/values-sk-rSK/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Detekcia uloženia vo vrecku</string>
++    <string name="pocket_judge_summary">Blokovať obrazovku a hardvérové tlačidlá, keď je zariadenie vo vrecku</string>
++</resources>
+diff --git a/res/values-sl-rSI/pocket_strings.xml b/res/values-sl-rSI/pocket_strings.xml
+new file mode 100644
+index 00000000000..af81f2c5565
+--- /dev/null
++++ b/res/values-sl-rSI/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Zaznavanje žepa</string>
++    <string name="pocket_judge_summary">Blokiraj zaslon in vnose gumbov, ko je naprava v žepu</string>
++</resources>
+diff --git a/res/values-sr-rCS/pocket_strings.xml b/res/values-sr-rCS/pocket_strings.xml
+new file mode 100644
+index 00000000000..5b1ee742e90
+--- /dev/null
++++ b/res/values-sr-rCS/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Detekcija položaja u džepu</string>
++    <string name="pocket_judge_summary">Blokiraj ekran i korišćenje tastera kada je uređaj u džepu</string>
++</resources>
+diff --git a/res/values-sv-rSE/pocket_strings.xml b/res/values-sv-rSE/pocket_strings.xml
+new file mode 100644
+index 00000000000..e851cfc50c9
+--- /dev/null
++++ b/res/values-sv-rSE/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Fickdetektion</string>
++    <string name="pocket_judge_summary">Blockera skärmen och knapptryckningar när enheten är i fickan</string>
++</resources>
+diff --git a/res/values-ta-rIN/pocket_strings.xml b/res/values-ta-rIN/pocket_strings.xml
+new file mode 100644
+index 00000000000..cfe3270acf2
+--- /dev/null
++++ b/res/values-ta-rIN/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Pocket detection</string>
++    <string name="pocket_judge_summary">Block screen and button inputs when device is in pocket</string>
++</resources>
+diff --git a/res/values-tr-rTR/pocket_strings.xml b/res/values-tr-rTR/pocket_strings.xml
+new file mode 100644
+index 00000000000..c4471a8f193
+--- /dev/null
++++ b/res/values-tr-rTR/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Cep algılama</string>
++    <string name="pocket_judge_summary">Cihaz cebinizdeyken ekran ve tuş girişlerini engelleyin</string>
++</resources>
+diff --git a/res/values-uk-rUA/pocket_strings.xml b/res/values-uk-rUA/pocket_strings.xml
+new file mode 100644
+index 00000000000..39674e85a1b
+--- /dev/null
++++ b/res/values-uk-rUA/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Виявлення телефону в кишені</string>
++    <string name="pocket_judge_summary">Заблокувати екран і кнопки, коли пристрій перебуває в кишені</string>
++</resources>
+diff --git a/res/values-ur-rPK/pocket_strings.xml b/res/values-ur-rPK/pocket_strings.xml
+new file mode 100644
+index 00000000000..301ab2e8f84
+--- /dev/null
++++ b/res/values-ur-rPK/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">جیب کا پتہ لگانا</string>
++    <string name="pocket_judge_summary">جب ڈیوائس جیب میں ہو تو اسکرین اور بٹن ان پٹ کو مسدود کریں۔</string>
++</resources>
+diff --git a/res/values-vi-rVN/pocket_strings.xml b/res/values-vi-rVN/pocket_strings.xml
+new file mode 100644
+index 00000000000..c8b8818d2fa
+--- /dev/null
++++ b/res/values-vi-rVN/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Phát hiện khi trong túi</string>
++    <string name="pocket_judge_summary">Chặn màn hình và các nút bấm khi thiết bị ở trong túi</string>
++</resources>
+diff --git a/res/values-zh-rCN/pocket_strings.xml b/res/values-zh-rCN/pocket_strings.xml
+new file mode 100644
+index 00000000000..a70bfe190e1
+--- /dev/null
++++ b/res/values-zh-rCN/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">口袋检测</string>
++    <string name="pocket_judge_summary">当设备在口袋中时屏蔽屏幕和按键操作</string>
++</resources>
+diff --git a/res/values-zh-rTW/pocket_strings.xml b/res/values-zh-rTW/pocket_strings.xml
+new file mode 100644
+index 00000000000..31e653cc9ba
+--- /dev/null
++++ b/res/values-zh-rTW/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">口袋防誤觸偵測</string>
++    <string name="pocket_judge_summary">當裝置位於口袋中時防止螢幕和按鍵輸入</string>
++</resources>
+diff --git a/res/values/pocket_strings.xml b/res/values/pocket_strings.xml
+new file mode 100644
+index 00000000000..cfe3270acf2
+--- /dev/null
++++ b/res/values/pocket_strings.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: 2016 The ParanoidAndroid Project
++     SPDX-FileCopyrightText: 2026 Langsdorff
++     SPDX-License-Identifier: Apache-2.0
++-->
++<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <string name="pocket_judge_title">Pocket detection</string>
++    <string name="pocket_judge_summary">Block screen and button inputs when device is in pocket</string>
++</resources>
+diff --git a/res/xml/display_settings.xml b/res/xml/display_settings.xml
+index 51da40ddd7c..e60448d1a95 100644
+--- a/res/xml/display_settings.xml
++++ b/res/xml/display_settings.xml
+@@ -86,6 +86,12 @@
+             android:summary="@string/summary_placeholder"
+             android:fragment="com.android.settings.display.ScreenTimeoutSettings"
+             settings:controller="com.android.settings.display.ScreenTimeoutPreferenceController"/>
++
++        <SwitchPreferenceCompat
++            android:key="pocket_judge"
++            android:title="@string/pocket_judge_title"
++            android:summary="@string/pocket_judge_summary"
++            settings:controller="com.android.settings.display.PocketJudgePreferenceController"/>
+     </PreferenceCategory>
+ 
+     <PreferenceCategory
+diff --git a/src/com/android/settings/display/PocketJudgePreferenceController.java b/src/com/android/settings/display/PocketJudgePreferenceController.java
+new file mode 100644
+index 00000000000..c1e6de3affc
+--- /dev/null
++++ b/src/com/android/settings/display/PocketJudgePreferenceController.java
+@@ -0,0 +1,43 @@
++/*
++ * SPDX-FileCopyrightText: 2026 Langsdorff
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.settings.display;
++
++import android.content.Context;
++import android.content.pm.PackageManager;
++import android.provider.Settings;
++
++import com.android.settings.R;
++import com.android.settings.core.TogglePreferenceController;
++
++public class PocketJudgePreferenceController extends TogglePreferenceController {
++
++    public PocketJudgePreferenceController(Context context, String preferenceKey) {
++        super(context, preferenceKey);
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_SENSOR_PROXIMITY)
++                ? AVAILABLE : UNSUPPORTED_ON_DEVICE;
++    }
++
++    @Override
++    public boolean isChecked() {
++        return Settings.System.getInt(mContext.getContentResolver(),
++                Settings.System.POCKET_JUDGE, 0) != 0;
++    }
++
++    @Override
++    public boolean setChecked(boolean isChecked) {
++        return Settings.System.putInt(mContext.getContentResolver(),
++                Settings.System.POCKET_JUDGE, isChecked ? 1 : 0);
++    }
++
++    @Override
++    public int getSliceHighlightMenuRes() {
++        return R.string.menu_key_display;
++    }
++}
+-- 
+2.43.0
+

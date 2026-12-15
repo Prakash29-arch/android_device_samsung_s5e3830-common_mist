@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
 
+  <remote  name="langsdorff"
+           fetch="https://github.com/langsdorff" />
+
   <remote  name="gitlab-tejas101k"
            fetch="https://gitlab.com/tejas101k" />
 
@@ -36,9 +39,16 @@
   <project name="android_hardware_samsung_slsi_scsc_wifibt_wifi_hal" path="hardware/samsung_slsi/scsc_wifibt/wifi_hal" remote="lineage-s5e3830" />
   <project name="android_hardware_samsung_slsi_scsc_wifibt_wpa_supplicant_lib" path="hardware/samsung_slsi/scsc_wifibt/wpa_supplicant_lib" remote="lineage-s5e3830" />
 
+  <!-- IMS -->
+  <remove-project name="android_hardware_lineage_generic-ims" />
+  <project name="android_hardware_lineage_generic-ims" path="hardware/lineage/generic-ims" remote="lineage-s5e3830" />
+  <remove-project name="platform/packages/modules/ImsMedia" />
+  <project name="android_packages_modules_ImsMedia" path="packages/modules/ImsMedia" remote="lineage-s5e3830" />
+
   <!-- Camera, aperture with the samsung modes -->
   <remove-project name="LineageOS/android_packages_apps_Aperture" />
-  <project name="clangsdorff/android_packages_apps_Aperture" path="packages/apps/Aperture" remote="github" revision="lineage-24.0-huawei" />
+  <remove-project name="platform/packages/apps/Aperture" />
+  <project name="android_packages_apps_Aperture" path="packages/apps/Aperture" remote="langsdorff" revision="lineage-24.0" />
 
   <!-- Unused AOSP kernel/qemu prebuilts (6.6, 6.12, trusty/6.12 kept for Virtualization/trusty Android.bp) -->
   <remove-project name="kernel/prebuilts/6.1/arm64" />

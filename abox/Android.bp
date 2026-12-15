@@ -1,3 +1,8 @@
+//
+// SPDX-FileCopyrightText: 2026 Langsdorff
+// SPDX-License-Identifier: Apache-2.0
+//
+
 cc_binary {
     name: "main_abox.s5e3830",
     stem: "main_abox",
@@ -5,7 +10,6 @@ cc_binary {
     srcs: ["main_abox.cpp"],
     shared_libs: [
         "libc",
-        "libcutils",
         "libcutils",
         "liblog",
     ],
