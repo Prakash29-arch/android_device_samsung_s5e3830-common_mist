@@ -114,6 +114,7 @@ TARGET_SCREEN_HEIGHT := 2408
 TARGET_SCREEN_WIDTH := 1080
 
 PRODUCT_PRODUCT_PROPERTIES += \
+    debug.disable_screen_decorations=true \
     sys.brightness.disable_gamma_conversion=true
 
 $(call inherit-product-if-exists, vendor/langsdorff/patches/blur.mk)
