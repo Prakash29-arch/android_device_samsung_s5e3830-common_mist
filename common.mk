@@ -209,7 +209,6 @@ PRODUCT_PACKAGES += \
     SettingsOverlay \
     SystemUIOverlay \
     TelephonyOverlay \
-    UpdaterOverlay \
     WifiOverlay
 
 # Partitions
