@@ -7,4 +7,7 @@
 <permissions>
     <unavailable-feature name="android.hardware.nfc"/>
     <unavailable-feature name="android.hardware.nfc.any"/>
+    <unavailable-feature name="android.hardware.nfc.hce"/>
+    <unavailable-feature name="android.hardware.nfc.hcef"/>
+    <unavailable-feature name="android.hardware.nfc.uicc"/>
 </permissions>
