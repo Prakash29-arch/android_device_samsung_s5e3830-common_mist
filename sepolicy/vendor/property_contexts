@@ -14,6 +14,7 @@ persist.ril.                                    u:object_r:vendor_radio_prop:s0
 persist.ims.mock.mno                            u:object_r:vendor_radio_prop:s0
 persist.sys.enable_minidump                     u:object_r:vendor_radio_prop:s0
 persist.sys.spr_hfa_completed                   u:object_r:vendor_radio_prop:s0
+vendor.calls.state                              u:object_r:vendor_cs_call_state_prop:s0 exact string
 ro.build.version.oneui                          u:object_r:vendor_samsung_build_prop:s0
 ro.security.keystore.keytype                    u:object_r:vendor_samsung_build_prop:s0
 ro.security.cass.feature                        u:object_r:vendor_samsung_build_prop:s0
