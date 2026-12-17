@@ -130,6 +130,94 @@
             ],
             "DefaultIndex": 1,
             "ResetOnInit": false
+        },
+        {
+            "Name": "AdpfProfileOther",
+            "Type": "Event",
+            "Paths": [
+                "<AdpfConfig>:OTHER"
+            ],
+            "Values": [
+                "DEFAULT"
+            ],
+            "DefaultIndex": 0
+        },
+        {
+            "Name": "AdpfProfileSurfaceflinger",
+            "Type": "Event",
+            "Paths": [
+                "<AdpfConfig>:SURFACEFLINGER"
+            ],
+            "Values": [
+                "SF_CPU"
+            ],
+            "DefaultIndex": 0
+        },
+        {
+            "Name": "AdpfProfileHwui",
+            "Type": "Event",
+            "Paths": [
+                "<AdpfConfig>:HWUI"
+            ],
+            "Values": [
+                "HWUI_CPU"
+            ],
+            "DefaultIndex": 0
+        },
+        {
+            "Name": "AdpfProfileGame",
+            "Type": "Event",
+            "Paths": [
+                "<AdpfConfig>:GAME"
+            ],
+            "Values": [
+                "APP_CPU"
+            ],
+            "DefaultIndex": 0
+        },
+        {
+            "Name": "AdpfProfileApp",
+            "Type": "Event",
+            "Paths": [
+                "<AdpfConfig>:APP"
+            ],
+            "Values": [
+                "APP_CPU"
+            ],
+            "DefaultIndex": 0
+        },
+        {
+            "Name": "AdpfProfileSysui",
+            "Type": "Event",
+            "Paths": [
+                "<AdpfConfig>:SYSUI"
+            ],
+            "Values": [
+                "HWUI_CPU"
+            ],
+            "DefaultIndex": 0
+        },
+        {
+            "Name": "AdpfProfileSystemUi",
+            "Type": "Event",
+            "Paths": [
+                "<AdpfConfig>:SYSTEM_UI"
+            ],
+            "Values": [
+                "HWUI_CPU"
+            ],
+            "DefaultIndex": 0
+        },
+        {
+            "Name": "AdpfProfileChrome",
+            "Type": "Event",
+            "Paths": [
+                "<AdpfConfig>:CHROME"
+            ],
+            "Values": [
+                "APP_CPU"
+            ],
+            "DefaultIndex": 0
         }
     ],
     "Actions": [
@@ -439,8 +527,8 @@
             "PID_Po": 5.0,
             "PID_Pu": 3.0,
             "PID_I": 0.001,
-            "PID_I_Init": 200,
-            "PID_I_High": 512,
+            "PID_I_Init": 384,
+            "PID_I_High": 768,
             "PID_I_Low": -120,
             "PID_Do": 500.0,
             "PID_Du": 300.0,
@@ -448,8 +536,10 @@
             "SamplingWindow_I": 0,
             "SamplingWindow_D": 1,
             "UclampMin_On": true,
-            "UclampMin_Init": 200,
-            "UclampMin_High": 512,
+            "UclampMin_Init": 384,
+            "UclampMin_High": 768,
+            "UclampMin_LoadUp": 640,
+            "UclampMin_LoadReset": 768,
             "UclampMin_Low": 0,
             "ReportingRateLimitNs": 83333330,
             "TargetTimeFactor": 1.0,
@@ -495,7 +585,7 @@
             "UclampMin_Init": 200,
             "UclampMin_High": 512,
             "UclampMin_Low": 0,
-            "ReportingRateLimitNs": 166666660,
+            "ReportingRateLimitNs": 83333330,
             "TargetTimeFactor": 1.0,
             "StaleTimeFactor": 10.0
         }
