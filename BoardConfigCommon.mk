@@ -130,7 +130,7 @@ TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 $(call soong_config_set,cbd,protocol,sipc)
 
 # Security patch
-VENDOR_SECURITY_PATCH := 2026-05-05
+VENDOR_SECURITY_PATCH := 2026-11-05
 
 # SELinux
 BOARD_SEPOLICY_TEE_FLAVOR := teegris
