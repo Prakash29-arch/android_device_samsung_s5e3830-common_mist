@@ -1,0 +1,68 @@
+From 93aac4aeb69f69d5ea38b81786e3bbd1ca62fd3c Mon Sep 17 00:00:00 2001
+From: Thomas Turner <tturner@lineageos.org>
+Date: Tue, 1 Dec 2026 21:11:31 +0000
+Subject: [PATCH 1/2] aidl: radio: Stub RIL_ConvertToUTF8
+
+Some libsec-ril blobs, like the a21s one, import RIL_ConvertToUTF8 from
+libril_sem. Stock libril_sem forwards it to Samsung's framework, so
+return -1 like the other framework calls and let the blob fall back to
+its defaults.
+
+Assisted-by: LLM
+Change-Id: I04e9bf009ce654dc9e9f4cdbbc6491814ecf649f
+Signed-off-by: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+---
+ aidl/radio/README.md              |  3 +--
+ aidl/radio/ril/SamsungExports.cpp | 10 ++++++++--
+ 2 files changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/aidl/radio/README.md b/aidl/radio/README.md
+index 73bb4f3..575dcda 100644
+--- a/aidl/radio/README.md
++++ b/aidl/radio/README.md
+@@ -152,7 +152,7 @@ These are deliberate shortcuts around what the blob expects.
+ | What | Why | How |
+ |---|---|---|
+ | Blob fixup | The blob links against `libril_sem.so` | Devices point it at `libril-samsung.so` with `replace_needed`. Without the fixup the blob keeps using `libril_sem`'s functions, which also works, but needs `libril_sem` and its Samsung libraries |
+-| Stub `libril_sem` functions | The file, command, settings and APN calls are served by Samsung's framework | They return -1, and the blob falls back to its defaults (`ril/SamsungExports.cpp`) |
++| Stub `libril_sem` functions | The file, command, settings, APN and UTF-8 conversion calls are served by Samsung's framework | They return -1, and the blob falls back to its defaults (`ril/SamsungExports.cpp`) |
+ | `RIL_GetClientHalVersion` | The blob also checks for the HIDL 1.x range | Returns the AIDL version plus 20 |
+ | `RIL_RegisterSehBridge` | Would register Samsung's bridge service | Only sets `ril.halservice.registered.slotN`, as the blob expects |
+ | nanopb symbols | The blob calls nanopb from `libril_sem` for SIM Access | `libril-samsung` links AOSP's nanopb with 32-bit fields, matching the `librilutils` message descriptors |
+@@ -183,7 +183,6 @@ What to check on a new device:
+ 
+ - Older blobs, built for Android 11 vendor images with a HIDL `libril_sem`, may use different
+   struct layouts. A mismatch shows up as a logged payload size error.
+-- Some blobs also import `RIL_ConvertToUTF8`, which `libril-samsung` does not provide yet.
+ - On Exynos, the modem has to restart together with the HAL, as the stock init script does.
+ 
+ ## Not supported
+diff --git a/aidl/radio/ril/SamsungExports.cpp b/aidl/radio/ril/SamsungExports.cpp
+index 8b02124..5b2db66 100644
+--- a/aidl/radio/ril/SamsungExports.cpp
++++ b/aidl/radio/ril/SamsungExports.cpp
+@@ -14,8 +14,9 @@
+ 
+ using android::hardware::radio::samsung::VendorRil;
+ 
+-// Symbols libsec-ril imports from libril_sem. The file, command, settings and APN calls
+-// are only served by Samsung's framework, so the blob falls back to its defaults.
++// Symbols libsec-ril imports from libril_sem. The file, command, settings, APN and UTF-8
++// conversion calls are only served by Samsung's framework, so the blob falls back to its
++// defaults.
+ 
+ extern "C" {
+ 
+@@ -55,4 +56,9 @@ int RIL_ReadPacketBytes(int slot, const char* interface, void* bytes) {
+     return -1;
+ }
+ 
++int RIL_ConvertToUTF8(int slot, const char* src, char* dst, int length, const char* charset) {
++    LOG(DEBUG) << __func__ << "(" << slot << ", " << charset << ") unsupported";
++    return -1;
++}
++
+ }  // extern "C"
+-- 
+2.56.0
+

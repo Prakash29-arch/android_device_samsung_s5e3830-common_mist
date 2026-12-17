@@ -1,0 +1,116 @@
+From 875768b28411d048f3f540ea87f9a3855ef48cf7 Mon Sep 17 00:00:00 2001
+From: Thomas Turner <tturner@lineageos.org>
+Date: Tue, 1 Dec 2026 21:11:31 +0000
+Subject: [PATCH 2/2] aidl: radio: Support blobs without onPhoneDied
+
+Older libsec-ril blobs (RIL version 12) return the plain AOSP
+RIL_RadioFunctions table, without the onPhoneDied slot newer blobs
+insert before getVersion. Reading getVersion at the newer offset picks
+up whatever follows the table and crashes the service on startup.
+
+Use whichever getVersion slot points into the blob.
+
+Assisted-by: LLM
+Change-Id: I525312fa4f1145b5313bcd05bf8a41030357214c
+Signed-off-by: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+---
+ aidl/radio/README.md                          |  4 ++-
+ aidl/radio/ril/VendorRil.cpp                  | 25 ++++++++++++++++++-
+ .../radio/ril/include/samsung_ril/VendorRil.h |  1 +
+ aidl/radio/ril/include/samsung_ril/ril.h      |  3 ++-
+ 4 files changed, 30 insertions(+), 3 deletions(-)
+
+diff --git a/aidl/radio/README.md b/aidl/radio/README.md
+index 575dcda..e91d695 100644
+--- a/aidl/radio/README.md
++++ b/aidl/radio/README.md
+@@ -58,7 +58,9 @@ and `rild` are not needed.
+ Samsung publishes none of this, so it was worked out from the blobs:
+ 
+ - **Entry point.** `RIL_Init` returns a function table with an extra `onPhoneDied` slot
+-  before `getVersion`. `onCancel` must never be called.
++  before `getVersion`. Older blobs (RIL version 12) use the plain AOSP table without it, so
++  `getVersion` is looked up in whichever slot points into the blob. `onCancel` must never be
++  called.
+ - **Request ids.** Requests newer than this tree's `ril.h`, and Samsung's own, use ids only
+   the blob defines (`SEC_REQUEST_*` in `structs.h`).
+ - **Indication ids.** `id / 100000` picks the service (20 to 26), the remainder is the AOSP
+diff --git a/aidl/radio/ril/VendorRil.cpp b/aidl/radio/ril/VendorRil.cpp
+index 4cd6621..138f873 100644
+--- a/aidl/radio/ril/VendorRil.cpp
++++ b/aidl/radio/ril/VendorRil.cpp
+@@ -18,6 +18,24 @@ namespace {
+ 
+ using RilInit = const RIL_RadioFunctions* (*)(const RIL_Env*, int, char**);
+ 
++bool isInObject(const void* address, const void* base) {
++    Dl_info info;
++    return address != nullptr && dladdr(address, &info) != 0 && info.dli_fbase == base;
++}
++
++// Older blobs return the plain AOSP table without onPhoneDied, so the slot after onCancel is
++// getVersion and the one after it is whatever follows the table.
++RIL_GetVersion findGetVersion(const SecRilFunctions* functions, const void* base) {
++    if (isInObject(reinterpret_cast<const void*>(functions->getVersion), base)) {
++        return functions->getVersion;
++    }
++    auto* legacy = reinterpret_cast<const RIL_RadioFunctions*>(functions);
++    if (isInObject(reinterpret_cast<const void*>(legacy->getVersion), base)) {
++        return legacy->getVersion;
++    }
++    return nullptr;
++}
++
+ }  // namespace
+ 
+ VendorRil& VendorRil::get() {
+@@ -88,6 +106,11 @@ bool VendorRil::load(const std::string& path, const std::vector<std::string>& ar
+         return false;
+     }
+ 
++    Dl_info blob;
++    if (dladdr(reinterpret_cast<void*>(init), &blob) != 0) {
++        mGetVersion = findGetVersion(mFunctions, blob.dli_fbase);
++    }
++
+     LOG(INFO) << "Loaded " << path << ", RIL version " << mFunctions->version << ", " << version();
+ 
+     if (auto sapInit = reinterpret_cast<RilInit>(dlsym(handle, "RIL_SAP_Init"))) {
+@@ -123,7 +146,7 @@ RIL_RadioState VendorRil::radioState(RIL_SOCKET_ID socket) {
+ }
+ 
+ const char* VendorRil::version() {
+-    return mFunctions->getVersion != nullptr ? mFunctions->getVersion() : "unknown";
++    return mGetVersion != nullptr ? mGetVersion() : "unknown";
+ }
+ 
+ void VendorRil::setClientHalVersion(RIL_SOCKET_ID socket, int version) {
+diff --git a/aidl/radio/ril/include/samsung_ril/VendorRil.h b/aidl/radio/ril/include/samsung_ril/VendorRil.h
+index 0ac5ed4..145d834 100644
+--- a/aidl/radio/ril/include/samsung_ril/VendorRil.h
++++ b/aidl/radio/ril/include/samsung_ril/VendorRil.h
+@@ -80,6 +80,7 @@ class VendorRil {
+ 
+     const SecRilFunctions* mFunctions = nullptr;
+     const SecRilFunctions* mSapFunctions = nullptr;
++    RIL_GetVersion mGetVersion = nullptr;
+     std::atomic<int> mClientHalVersion[RIL_SOCKET_NUM] = {};
+ 
+     std::mutex mRequestsMutex;
+diff --git a/aidl/radio/ril/include/samsung_ril/ril.h b/aidl/radio/ril/include/samsung_ril/ril.h
+index 8094206..a0854db 100644
+--- a/aidl/radio/ril/include/samsung_ril/ril.h
++++ b/aidl/radio/ril/include/samsung_ril/ril.h
+@@ -15,7 +15,8 @@
+ #undef NUM_SERVICE_CLASSES
+ #undef SS_INFO_MAX
+ 
+-// libsec-ril inserts onPhoneDied before getVersion.
++// Newer libsec-ril blobs insert onPhoneDied before getVersion, older ones return the plain
++// RIL_RadioFunctions layout. Only the fields before onPhoneDied are shared by both.
+ struct SecRilFunctions {
+     int version;
+     RIL_RequestFunc onRequest;
+-- 
+2.56.0
+
