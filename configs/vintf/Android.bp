@@ -1,0 +1,11 @@
+//
+// SPDX-FileCopyrightText: 2026 Langsdorff
+// SPDX-License-Identifier: Apache-2.0
+//
+
+prebuilt_etc {
+    name: "manifest_radio_channel.xml",
+    src: "manifest_radio_channel.xml",
+    sub_dir: "vintf/manifest",
+    vendor: true,
+}
