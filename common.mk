@@ -41,7 +41,6 @@ $(call inherit-product, hardware/lineage/generic-ims/ims.mk)
 TARGET_EXCLUDE_ADB_ROOT := true
 TARGET_EXCLUDES_AUDIOFX := true
 TARGET_EXCLUDE_LOS_EXTRA_CLI_UTILS := true
-TARGET_SKIP_BACKUPTOOL := true
 
 $(call inherit-product, $(SRC_TARGET_DIR)/product/generic_system.mk)
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
