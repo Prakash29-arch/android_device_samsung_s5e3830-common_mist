@@ -53,7 +53,7 @@ TARGET_EXCLUDES_AUDIOFX := true
 TARGET_EXCLUDE_LOS_EXTRA_CLI_UTILS := true
 
 $(call inherit-product, $(SRC_TARGET_DIR)/product/generic_system.mk)
-$(call inherit-product, vendor/lineage/config/common_full_phone.mk)
+$(call inherit-product, vendor/mist/config/common_full_phone.mk)
 
 # GApps
 $(call inherit-product-if-exists, vendor/gapps/arm64/arm64-vendor.mk)
