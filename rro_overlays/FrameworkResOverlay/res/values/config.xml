@@ -49,4 +49,5 @@
     <item name="config_wallpaperMaxScale" format="float" type="dimen">1</item>
     <bool name="config_enableAppLaunchBlur">false</bool>
     <integer name="config_customizedMaxCachedProcesses">48</integer>
+    <item name="config_highResTaskSnapshotScale" format="float" type="dimen">0.8</item>
 </resources>
