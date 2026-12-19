@@ -38,4 +38,10 @@
         <effect name="soundbooster_plus" library="soundbooster_plus" uuid="50de45f0-5d4c-11e5-a837-0800200c9a66"/>
         <effect name="volumemonitor_hw" library="offload" uuid="052a63b0-f95a-11e9-8f0b-362b9e155667"/>
     </effects>
+
+    <postprocess>
+        <stream type="system">
+            <apply effect="soundbooster_plus"/>
+        </stream>
+    </postprocess>
 </audio_effects_conf>
