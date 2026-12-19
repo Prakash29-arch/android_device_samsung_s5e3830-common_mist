@@ -97,6 +97,9 @@ PRODUCT_PACKAGES += \
     android.hardware.bluetooth@1.0-impl \
     android.hardware.bluetooth@1.0-service
 
+PRODUCT_PRODUCT_PROPERTIES += \
+    persist.sys.bt.esco_transport_unit_size=16
+
 # Camera
 PRODUCT_PACKAGES += \
     libcamera_provider_shim.s5e3830
