@@ -1,0 +1,6 @@
+#
+# SPDX-FileCopyrightText: 2026 Langsdorff
+# SPDX-License-Identifier: Apache-2.0
+#
+
+dontaudit cameraserver cgroup_v2:file r_file_perms;
