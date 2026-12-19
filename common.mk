@@ -30,6 +30,16 @@ $(call inherit-product, frameworks/native/build/phone-xhdpi-4096-dalvik-heap.mk)
 # Dexpreopt (dex2oat keeps the last --compiler-filter, the profile still picks image classes)
 PRODUCT_DEX_PREOPT_BOOT_FLAGS += --compiler-filter=speed
 PRODUCT_SYSTEM_SERVER_COMPILER_FILTER := speed
+PRODUCT_DEX_PREOPT_DEFAULT_COMPILER_FILTER := speed
+
+# Dexopt (only packages unused for 30 days are left out, or downgraded to verify on low storage)
+PRODUCT_PRODUCT_PROPERTIES += \
+    pm.dexopt.boot-after-ota=speed-profile \
+    pm.dexopt.downgrade_after_inactive_days=30 \
+    pm.dexopt.install-bulk-downgraded=speed-profile \
+    pm.dexopt.install-bulk-secondary=speed-profile \
+    pm.dexopt.install-bulk-secondary-downgraded=speed-profile \
+    pm.dexopt.install-fast=speed-profile
 
 # Enable project quotas and casefolding for emulated storage without sdcardfs
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
