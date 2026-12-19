@@ -1,6 +1,7 @@
 set_prop(vendor_init, vendor_power_prop)
 set_prop(vendor_init, vendor_graphics_prop)
 set_prop(vendor_init, vendor_samsung_build_prop)
+set_prop(vendor_init, vendor_wifi_prop)
 
 set_prop(vendor_init, vendor_thermal_prop)
 
