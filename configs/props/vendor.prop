@@ -88,6 +88,7 @@ dalvik.vm.dex2oat-cpu-set=0,1,2,3
 dalvik.vm.dex2oat-threads=4
 dalvik.vm.dex2oat64.enabled=true
 dalvik.vm.lockprof.threshold=500
+dalvik.vm.usap_pool_enabled=true
 ro.lmk.kill_heaviest_task=true
 ro.lmk.swap_compression_ratio=3
 ro.hw.wfd_use_c2_encoder=1
