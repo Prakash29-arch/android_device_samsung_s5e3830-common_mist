@@ -78,7 +78,6 @@ PRODUCT_PACKAGES += \
     audio.r_submix.default \
     audio.usb.default \
     libsamsungSoundbooster_plus.s5e3830 \
-    main_abox.s5e3830 \
     SamsungDAP.s5e3830 \
     SoundBoosterStage.s5e3830
 

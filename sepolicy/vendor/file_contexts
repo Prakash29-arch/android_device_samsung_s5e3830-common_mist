@@ -4,7 +4,6 @@
 #
 
 # Audio
-/(vendor|system/vendor)/bin/main_abox                                                               u:object_r:abox_exec:s0
 /(vendor|system/vendor)/bin/hw/secaudiohalaidl                                                      u:object_r:hal_audio_default_exec:s0
 
 # Camera
