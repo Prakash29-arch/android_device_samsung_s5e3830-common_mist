@@ -109,7 +109,7 @@ TARGET_REQUIRES_HIDL_CAS_HAL := false
 
 # Codec2
 PRODUCT_PACKAGES += \
-    android.hardware.media.c2-service.exynos \
+    samsung.hardware.media.c2-service \
     libc2filterplugin \
     libExynosC2H263Dec \
     libExynosC2H263Enc \
@@ -121,6 +121,9 @@ PRODUCT_PACKAGES += \
     libExynosC2Mpeg4Enc \
     libExynosC2Vp8Dec \
     libExynosC2Vp8Enc
+
+PRODUCT_VENDOR_PROPERTIES += \
+    media.c2.hal.selection=aidl
 
 # Display
 TARGET_SCREEN_HEIGHT := 2408
