@@ -89,7 +89,8 @@ PRODUCT_COPY_FILES += \
     frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
     $(foreach f,audio_effects.xml audio_policy_configuration.xml audio_policy_volumes.xml mixer_gains.xml usb_audio_policy_configuration.xml,\
-        $(COMMON_PATH)/configs/audio/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/$(f))
+        $(COMMON_PATH)/configs/audio/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/$(f)) \
+    $(COMMON_PATH)/configs/audio/dax-default.xml:$(TARGET_COPY_OUT_VENDOR)/etc/dolby/dax-default.xml
 
 # Bluetooth
 PRODUCT_PACKAGES += \
