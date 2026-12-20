@@ -4,11 +4,11 @@
     SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
-    <dimen name="rounded_corner_content_padding">70px</dimen>
+    <dimen name="rounded_corner_content_padding">64px</dimen>
     <dimen name="status_bar_padding_start">0px</dimen>
     <dimen name="status_bar_padding_end">0px</dimen>
     <dimen name="status_bar_clock_starting_padding">0px</dimen>
-    <dimen name="qs_panel_padding">70px</dimen>
-    <dimen name="large_screen_shade_header_left_padding">70px</dimen>
+    <dimen name="qs_panel_padding">64px</dimen>
+    <dimen name="large_screen_shade_header_left_padding">64px</dimen>
     <dimen name="max_shade_window_blur_radius">24dp</dimen>
 </resources>
