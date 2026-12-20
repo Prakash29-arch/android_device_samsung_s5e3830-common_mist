@@ -75,6 +75,9 @@ void vendor_load_properties() {
         GetProperty("ro.boot.product.hardware.sku", "") == "disabled") {
         property_override("ro.camera.notify_nfc", "0");
         property_override("ro.vendor.nfc.feature.chipname", "");
+        property_override("ro.vendor.nfc.enabled", "0");
+    } else {
+        property_override("ro.vendor.nfc.enabled", "1");
     }
 
     // The A13 and A12s ports keep the A14 identity
