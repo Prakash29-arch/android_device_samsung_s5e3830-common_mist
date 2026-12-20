@@ -364,7 +364,6 @@ PRODUCT_VENDOR_PROPERTIES += \
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
     $(COMMON_PATH) \
-    $(COMMON_PATH)/hardware/nfc \
     hardware/google/interfaces \
     hardware/google/pixel \
     hardware/google/pixel/pixelstats \
