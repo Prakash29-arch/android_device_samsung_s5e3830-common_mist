@@ -81,13 +81,14 @@ PRODUCT_PACKAGES += \
     SamsungDAP.s5e3830 \
     SoundBoosterStage.s5e3830
 
+$(call soong_config_set,exynos_audio,proxy_header,//device/samsung/s5e3830-common:audio_proxy_headers)
 $(call soong_config_set_bool,android_hardware_audio,run_64bit,true)
 $(call soong_config_set_bool,exynos_audio,use_sec_audio_dynamic_nrec,true)
 
 PRODUCT_COPY_FILES += \
     frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/bluetooth_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml \
-    $(foreach f,audio_effects.xml audio_policy_configuration.xml audio_policy_volumes.xml mixer_gains.xml usb_audio_policy_configuration.xml,\
+    $(foreach f,audio_effects.xml audio_policy_configuration.xml audio_policy_volumes.xml usb_audio_policy_configuration.xml,\
         $(COMMON_PATH)/configs/audio/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/$(f)) \
     $(COMMON_PATH)/configs/audio/dax-default.xml:$(TARGET_COPY_OUT_VENDOR)/etc/dolby/dax-default.xml
 
@@ -373,6 +374,8 @@ PRODUCT_SOONG_NAMESPACES += \
     hardware/samsung_slsi-linaro/exynos \
     hardware/samsung_slsi-linaro/exynos/cpboot_v3 \
     hardware/samsung_slsi-linaro/exynos/gralloc/gralloc4 \
+    hardware/samsung_slsi-linaro/exynos/libaudio/audiohal_comv1 \
+    hardware/samsung_slsi-linaro/exynos/libaudio/audiohal_comv1/proxy \
     hardware/samsung_slsi-linaro/graphics \
     hardware/samsung_slsi/scsc_wifibt/wpa_supplicant_lib
 
