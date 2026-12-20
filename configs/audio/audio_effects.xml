@@ -11,7 +11,7 @@
         <library name="loudness_enhancer" path="libldnhncr.so"/>
         <library name="dynamics_processing" path="libdynproc.so"/>
         <library name="dap" path="libswdap.so"/>
-        <library name="soundbooster_plus" path="libsamsungSoundbooster_plus.s5e3830.so"/>
+        <library name="soundbooster_plus" path="libsamsungSoundbooster_plus.so"/>
     </libraries>
 
     <effects>
