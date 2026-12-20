@@ -4,4 +4,7 @@ allow rild self:tun_socket create_socket_perms_no_ioctl;
 get_prop(rild, vendor_samsung_build_prop)
 set_prop(rild, vendor_cs_call_state_prop)
 
+allow rild log_vendor_data_file:dir create_dir_perms;
+allow rild log_vendor_data_file:file create_file_perms;
+
 dontaudit rild system_prop:file r_file_perms;
