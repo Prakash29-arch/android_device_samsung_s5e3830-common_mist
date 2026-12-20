@@ -1,0 +1,30 @@
+From ccf1bf0cbabf91c16a56781eb6d279116149b4b6 Mon Sep 17 00:00:00 2001
+From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 11:13:31 +0000
+Subject: [PATCH] audiohal_comv1: declare stream_table as extern
+
+audio_odm_tables.h omits extern on stream_table, which collides with the
+definition from audio_tables.h when linking audio.primary.erd3830.so.
+
+Assisted-by: LLM
+Signed-off-by: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
+---
+ libaudio/audiohal_comv1/odm_specific/audio_odm_tables.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/libaudio/audiohal_comv1/odm_specific/audio_odm_tables.h b/libaudio/audiohal_comv1/odm_specific/audio_odm_tables.h
+index 354a9ff..84d39a0 100644
+--- a/libaudio/audiohal_comv1/odm_specific/audio_odm_tables.h
++++ b/libaudio/audiohal_comv1/odm_specific/audio_odm_tables.h
+@@ -21,7 +21,7 @@
+  * This header includes ODM specific table and variable for AudioHAL and AudioProxy
+  */
+ /* Audio Streams Table for readable log messages */
+-char * stream_table[ASTREAM_CNT];
++extern char * stream_table[ASTREAM_CNT];
+ 
+ /**
+  ** Audio Usage Table for readable log messages
+-- 
+2.43.0
+
