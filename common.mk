@@ -78,7 +78,7 @@ PRODUCT_PACKAGES += \
     audio.r_submix.default \
     audio.usb.default \
     libsamsungSoundbooster_plus.s5e3830 \
-    SamsungDAP.s5e3830 \
+    SamsungDAP \
     SoundBoosterStage.s5e3830
 
 $(call soong_config_set,exynos_audio,proxy_header,//device/samsung/s5e3830-common:audio_proxy_headers)
