@@ -1,0 +1,106 @@
+From d9aa04f24578d767a2b99eb92acb4514ada06354 Mon Sep 17 00:00:00 2001
+From: Langsdorff <langsdorff0@gmail.com>
+Date: Mon, 21 Dec 2026 17:40:10 +0300
+Subject: [PATCH] soundbooster: Check routed media device instead of connected
+ outputs
+
+getDevices(GET_DEVICES_OUTPUTS) and isBluetoothA2dpOn() return true as
+long as a Bluetooth headset is connected, keeping SoundBooster disabled
+even when media is routed to the built-in speaker. Inactive playback
+configurations were also checked before isActive().
+
+Query getAudioDevicesForAttributes(USAGE_MEDIA) for the currently
+routed output device, check cfg.isActive() first, and drop the
+deprecated connected-state fallback.
+
+Assisted-by: LLM
+Change-Id: Ib4ed2f2e06aca918e776718609179bcbed927e20
+Signed-off-by: Langsdorff <langsdorff0@gmail.com>
+---
+ .../stage/SoundBoosterStageService.java       | 40 ++++++++-----------
+ 1 file changed, 16 insertions(+), 24 deletions(-)
+
+diff --git a/packages/SoundBoosterStage/src/com/samsung/android/soundbooster/stage/SoundBoosterStageService.java b/packages/SoundBoosterStage/src/com/samsung/android/soundbooster/stage/SoundBoosterStageService.java
+index 98e6d6b..dc5ab3a 100644
+--- a/packages/SoundBoosterStage/src/com/samsung/android/soundbooster/stage/SoundBoosterStageService.java
++++ b/packages/SoundBoosterStage/src/com/samsung/android/soundbooster/stage/SoundBoosterStageService.java
+@@ -43,6 +43,11 @@ public class SoundBoosterStageService extends Service {
+     private static final int SB_PARAM_STREAM_VOLUME = 3;
+     private static final int SB_VOLUME_MIN_MB = -10000;
+ 
++    private static final AudioAttributes MEDIA_ATTRIBUTES =
++            new AudioAttributes.Builder()
++                    .setUsage(AudioAttributes.USAGE_MEDIA)
++                    .build();
++
+     private AudioManager mAudioManager;
+     private TelephonyManager mTelephonyManager;
+     private AudioEffect mSbEffect;
+@@ -231,17 +236,16 @@ public class SoundBoosterStageService extends Service {
+         }
+ 
+         try {
+-            AudioDeviceInfo[] devices = mAudioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+-            if (devices != null) {
+-                for (AudioDeviceInfo dev : devices) {
+-                    if (isExternalDevice(dev.getType())) {
+-                        mBypassReason = "connected device " + deviceTypeName(dev.getType());
+-                        return false;
+-                    }
++            List<AudioDeviceInfo> devices =
++                    mAudioManager.getAudioDevicesForAttributes(MEDIA_ATTRIBUTES);
++            for (AudioDeviceInfo dev : devices) {
++                if (isExternalDevice(dev.getType())) {
++                    mBypassReason = "routed device " + deviceTypeName(dev.getType());
++                    return false;
+                 }
+             }
+         } catch (Exception e) {
+-            Log.w(TAG, "getDevices failed", e);
++            Log.w(TAG, "getAudioDevicesForAttributes failed", e);
+         }
+ 
+         try {
+@@ -249,16 +253,16 @@ public class SoundBoosterStageService extends Service {
+                     mAudioManager.getActivePlaybackConfigurations();
+             if (configs != null && !configs.isEmpty()) {
+                 for (AudioPlaybackConfiguration cfg : configs) {
++                    if (!cfg.isActive()) {
++                        continue;
++                    }
++
+                     AudioDeviceInfo outDevice = cfg.getAudioDeviceInfo();
+                     if (outDevice != null && isExternalDevice(outDevice.getType())) {
+                         mBypassReason = "active device " + deviceTypeName(outDevice.getType());
+                         return false;
+                     }
+ 
+-                    if (!cfg.isActive()) {
+-                        continue;
+-                    }
+-
+                     AudioAttributes attr = cfg.getAudioAttributes();
+                     if (attr != null
+                             && attr.getUsage() != AudioAttributes.USAGE_MEDIA
+@@ -273,18 +277,6 @@ public class SoundBoosterStageService extends Service {
+                         return false;
+                     }
+                 }
+-            } else {
+-                try {
+-                    if (mAudioManager.isWiredHeadsetOn()) {
+-                        mBypassReason = "Wired Headset";
+-                        return false;
+-                    }
+-                    if (mAudioManager.isBluetoothScoOn() || mAudioManager.isBluetoothA2dpOn()) {
+-                        mBypassReason = "Bluetooth";
+-                        return false;
+-                    }
+-                } catch (Exception ignored) {
+-                }
+             }
+         } catch (Exception e) {
+             Log.w(TAG, "getActivePlaybackConfigurations failed", e);
+-- 
+2.56.0
+
