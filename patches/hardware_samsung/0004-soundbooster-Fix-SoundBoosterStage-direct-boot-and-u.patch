@@ -1,0 +1,62 @@
+From c5247c4b041fb0ca1f38a8dfa877e82d0c8dd7fa Mon Sep 17 00:00:00 2001
+From: Langsdorff <langsdorff0@gmail.com>
+Date: Mon, 21 Dec 2026 17:35:14 +0300
+Subject: [PATCH 4/4] soundbooster: Fix SoundBoosterStage direct-boot and user
+ calls
+
+Mark SoundBoosterStage with android:defaultToDeviceProtectedStorage="true"
+since it is directBootAware, and pass UserHandle.SYSTEM when starting the
+service or sending the restart broadcast from BootReceiver.
+
+Assisted-by: LLM
+Change-Id: I8372d0a715846b8a228912d4ce8e20f843391f9a
+Signed-off-by: Langsdorff <langsdorff0@gmail.com>
+---
+ packages/SoundBoosterStage/AndroidManifest.xml             | 1 +
+ .../samsung/android/soundbooster/stage/BootReceiver.java   | 7 +++++--
+ 2 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/packages/SoundBoosterStage/AndroidManifest.xml b/packages/SoundBoosterStage/AndroidManifest.xml
+index 2ca3de7..739297c 100644
+--- a/packages/SoundBoosterStage/AndroidManifest.xml
++++ b/packages/SoundBoosterStage/AndroidManifest.xml
+@@ -15,6 +15,7 @@
+         android:label="SoundBooster Stage"
+         android:persistent="true"
+         android:directBootAware="true"
++        android:defaultToDeviceProtectedStorage="true"
+         android:allowBackup="false">
+ 
+         <service
+diff --git a/packages/SoundBoosterStage/src/com/samsung/android/soundbooster/stage/BootReceiver.java b/packages/SoundBoosterStage/src/com/samsung/android/soundbooster/stage/BootReceiver.java
+index 77fe4ef..a8907a2 100644
+--- a/packages/SoundBoosterStage/src/com/samsung/android/soundbooster/stage/BootReceiver.java
++++ b/packages/SoundBoosterStage/src/com/samsung/android/soundbooster/stage/BootReceiver.java
+@@ -8,6 +8,7 @@ package com.samsung.android.soundbooster.stage;
+ import android.content.BroadcastReceiver;
+ import android.content.Context;
+ import android.content.Intent;
++import android.os.UserHandle;
+ import android.util.Log;
+ 
+ public class BootReceiver extends BroadcastReceiver {
+@@ -20,12 +21,14 @@ public class BootReceiver extends BroadcastReceiver {
+ 
+         Intent svc = new Intent(context, SoundBoosterStageService.class);
+         try {
+-            context.startService(svc);
++            context.startServiceAsUser(svc, UserHandle.SYSTEM);
+         } catch (Exception e) {
+             Log.e(TAG, "start service failed", e);
+             // Fallback: try restart broadcast
+             try {
+-                context.sendBroadcast(new Intent("com.samsung.android.soundbooster.stage.RESTART"));
++                context.sendBroadcastAsUser(
++                        new Intent("com.samsung.android.soundbooster.stage.RESTART"),
++                        UserHandle.SYSTEM);
+             } catch (Exception ignored) {
+             }
+         }
+-- 
+2.56.0
+
